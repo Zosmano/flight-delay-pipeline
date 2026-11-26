@@ -52,8 +52,14 @@ def write(cfg, run_id, started, load_result, dq, rec, par, status, ins=None):
               f"+/-{cfg['reconcile']['tolerance_pts']} points ({n - int((rec.carrier_name == 'ALL CARRIERS').sum())} "
               f"carrier-months and {int((rec.carrier_name == 'ALL CARRIERS').sum())} monthly all-carrier totals). "
               f"{n - man} published figures were extracted from the ATCR PDFs automatically; {man} were typed in "
-              "from a report not on file (`reference/manual_reference.csv`).", "",
-              "Largest differences:", "", "| Month | Carrier | Published | Computed | Difference | Source |",
+              "from a report not on file (`reference/manual_reference.csv`).", ""]
+        loaded = {p for ps in manifest.periods for p in str(ps).split(";") if p}
+        checked = {f"{y}-{m:02d}" for y, m in zip(rec.year, rec.month)}
+        waiting = sorted(loaded - checked)
+        if waiting:
+            L += [f"Not yet reconciled: {', '.join(waiting)}. These months are loaded and charted, but DOT's "
+                  "report for them is not in `reference/atcr` yet; add the PDF and the next run checks them.", ""]
+        L += ["Largest differences:", "", "| Month | Carrier | Published | Computed | Difference | Source |",
               "|---:|---|---:|---:|---:|---|"]
         worst = rec.reindex(rec.difference_pts.abs().sort_values(ascending=False).index).head(5)
         for r in worst.itertuples():
@@ -67,7 +73,7 @@ def write(cfg, run_id, started, load_result, dq, rec, par, status, ins=None):
         L += ["", f"## 4. Simpson's paradox: {A} vs {B}, arrivals at {', '.join(res['airports'])}", "",
               f"Pooled across the airports, {A} is on time {res['pooled_rate_pct'][A]:.1f}% of the time "
               f"({res['flights'][A]:,} flights) and {B} {res['pooled_rate_pct'][B]:.1f}% ({res['flights'][B]:,}). "
-              f"{A} led in {len(res['months_a_led_pooled'])} of 7 months on the pooled figures.", "",
+              f"{A} led in {len(res['months_a_led_pooled'])} of {res.get('months', 7)} months on the pooled figures.", "",
               "| Comparison | {A} minus {B} (points) | 95% CI, flights independent | 95% CI, resampling days |".format(A=A, B=B),
               "|---|---:|---|---|",
               f"| Pooled (crude) | {cr['estimate']:+.1f} | {fmt_ci(cr['ci_wald'])} | {fmt_ci(cr['ci_day_bootstrap'])} |",

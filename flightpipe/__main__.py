@@ -1,14 +1,15 @@
-"""Command line: python -m flightpipe [run|load|check|reconcile|analyze] [options]
+"""Command line: python -m flightpipe [run|fetch|load|check|reconcile|analyze] [options]
 
 Exit codes: 0 success, 2 a data-quality check failed, 3 published figures not reproduced,
-1 anything else went wrong. A scheduler or CI job can alert on any non-zero code.
+1 anything else went wrong (including a failed download). A scheduler or CI job can alert on
+any non-zero code.
 """
 import argparse
 import logging
 import sys
 from datetime import datetime, timezone
 
-from . import config, insights, load, paradox, quality, reconcile, report
+from . import config, fetch, insights, load, paradox, quality, reconcile, report
 
 
 def setup_logging(cfg, run_id, verbose):
@@ -25,8 +26,11 @@ def setup_logging(cfg, run_id, verbose):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="flightpipe", description=__doc__.splitlines()[0])
-    ap.add_argument("stage", nargs="?", default="run", choices=["run", "load", "check", "reconcile", "analyze"],
-                    help="run = every stage; the others stop after that stage (analyze = paradox and insights)")
+    ap.add_argument("stage", nargs="?", default="run",
+                    choices=["run", "fetch", "load", "check", "reconcile", "analyze", "site"],
+                    help="run = every stage; fetch = download new BTS months only; site = build the results "
+                         "page from the last run; the others stop after that stage (analyze = paradox and insights)")
+    ap.add_argument("--fetch", action="store_true", help="download new BTS months before running")
     ap.add_argument("--config", help="path to pipeline.toml")
     ap.add_argument("--full-refresh", action="store_true", help="rebuild the database from scratch")
     ap.add_argument("--strict", action="store_true", help="also stop the run if a flag check finds rows")
@@ -38,6 +42,18 @@ def main(argv=None):
     run_id = started.strftime("%Y%m%dT%H%M%SZ")
     log = setup_logging(cfg, run_id, args.verbose)
     log.info("run %s, config %s, raw files in %s", run_id, cfg["config_file"].name, cfg["paths"]["raw_dir"])
+    if args.stage == "site":
+        from . import site
+        log.info("results page: %s", site.build(cfg) / "index.html")
+        return 0
+    if args.stage == "fetch" or args.fetch:
+        try:
+            fetch.run(cfg)
+        except Exception:
+            log.exception("fetch failed")
+            return 1
+        if args.stage == "fetch":
+            return 0
     stages = ["load", "check", "reconcile", "analyze"]
     upto = stages.index(args.stage) if args.stage != "run" else len(stages) - 1
     rec = par = ins = None

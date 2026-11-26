@@ -10,10 +10,19 @@ them, and a new or revised month is picked up automatically. A blocking data pro
 with a non-zero exit code, so a scheduler or CI job can alert on it.
 
 ```
-python -m flightpipe run
+python -m flightpipe run --fetch
 ```
 
-## Results from the current run
+**Live results: [zosmano.github.io/flight-delay-pipeline](https://zosmano.github.io/flight-delay-pipeline/).**
+On the 20th of every month a GitHub Actions job downloads any new or revised months from BTS,
+runs every stage, commits the refreshed `outputs/` and republishes that page. If a check fails
+or a published DOT figure isn't reproduced, nothing is published and the job fails visibly in the
+[Actions tab](https://github.com/Zosmano/flight-delay-pipeline/actions).
+
+## Results from the January to July 2026 run
+
+The figures below are from the run written up in this README. The live page and `outputs/`
+carry the latest months.
 
 | Measure | Result |
 |---|---|
@@ -184,37 +193,49 @@ This is why SkyWest's Bay Area count is 22,481 flights and Southwest's is 36,727
 ## Run it
 
 1. **Install:** run `pip install -r requirements.txt` with Python 3.11 or later.
-2. **Add the data:** put the monthly BTS files and the `L_*.csv` lookups in the folder named by
-   `raw_dir` in `pipeline.toml`, or set the `FLIGHTPIPE_RAW_DIR` environment variable. The files
-   come from the BTS [Reporting Carrier On-Time Performance](https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr)
-   download, with all fields and one file per month. File names don't matter.
-3. **Run:**
+2. **Get the data:** `python -m flightpipe fetch` downloads every month of `[load] year` that BTS
+   has published (about 30 MB a month) and the `L_*.csv` lookups into `data/raw`, keeping the
+   pipeline's 25 columns. Months already on disk are skipped unless BTS has revised them.
+   You can also download months by hand from the BTS [Reporting Carrier On-Time Performance](https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr)
+   page, with all fields and one file per month, and put them in their own folder named by
+   `FLIGHTPIPE_RAW_DIR`. Don't mix the two sources in one folder: each would load the same
+   flights once.
+3. **Add DOT's report:** DOT's site refuses automated downloads, so save each month's
+   [Air Travel Consumer Report](https://www.transportation.gov/individuals/aviation-consumer-protection/air-travel-consumer-reports)
+   PDF into `reference/atcr` (on GitHub: *Add file* > *Upload files*). That push starts the
+   monthly job. Months without a report on file are loaded and charted, and the run report lists
+   them as not yet reconciled.
+4. **Run:**
 
 | Command | What it does |
 |---|---|
+| `python -m flightpipe run --fetch` | Download new months, then every stage |
 | `python -m flightpipe run` | Every stage. About 7 minutes the first time, about 75 seconds when nothing has changed |
+| `python -m flightpipe fetch` | Download new or revised BTS months only |
+| `python -m flightpipe site` | Build the results page in `site/` from the last run |
 | `python -m flightpipe check` | Load new files and run the checks only |
 | `python -m flightpipe run --full-refresh` | Rebuild the database from scratch |
 | `python -m flightpipe run --strict` | Also stop the run if a check flags rows |
-| `python -m pytest` | Run the 10 tests, which use synthetic data and need no download |
+| `python -m pytest` | Run the 12 tests, which use synthetic data and need no download |
 
 **Exit codes:** `0` success, `2` a data-quality check failed, `3` a published figure was not
 reproduced, `1` any other error.
 
-**Scheduling.** To run monthly on Windows, use `run_pipeline.ps1` with Task Scheduler:
+**Scheduling.** The pipeline runs itself in GitHub Actions (`.github/workflows/monthly.yml`): on the
+20th of each month, whenever a DOT report is added to `reference/atcr`, or on demand from the
+Actions tab (*monthly refresh* > *Run workflow*). Downloaded months are cached between runs, so
+each run fetches only what is new. The tests run on every push (`.github/workflows/ci.yml`).
 
-```
-schtasks /Create /TN "flight-reporting" /SC MONTHLY /D 20 /ST 07:00 /TR "powershell -File C:\path\to\run_pipeline.ps1"
-```
-
-On Linux or macOS, use cron with `python -m flightpipe run`. GitHub Actions runs the tests on
-every push (`.github/workflows/ci.yml`).
+To run it on your own machine instead, use `run_pipeline.ps1` with Windows Task Scheduler, or cron
+with `python -m flightpipe run --fetch` on Linux or macOS. Each January, set `[load] year` in
+`pipeline.toml` to the new year once BTS publishes its January (about two months later).
 
 ## Repository layout
 
 ```
 ├── pipeline.toml        paths, carriers, tolerance, analysis settings
-├── flightpipe/          load · quality · reference · reconcile · paradox · insights · report · __main__ (CLI)
+├── flightpipe/          fetch · load · quality · reference · reconcile · paradox · insights · report · site · __main__ (CLI)
+├── .github/workflows/   monthly.yml (fetch, run, publish) · ci.yml (tests)
 ├── sql/                 views and the seven insight queries (SQLite)
 ├── reference/
 │   ├── atcr/            DOT Air Travel Consumer Report PDFs (April to September 2026 issues)
@@ -223,7 +244,8 @@ every push (`.github/workflows/ci.yml`).
 ├── outputs/             run_report.md, Bay Area tables, paradox.png, runs/*.json
 │   ├── figures/         the seven operational charts (01-07)
 │   └── tables/          their tables and the BI extract
-├── data/flights.db      SQLite database (git-ignored)
+├── data/flights.db      SQLite database (git-ignored); data/raw holds the downloaded months (git-ignored)
+├── site/                the results page, built by `flightpipe site` (git-ignored; published by Actions)
 └── logs/                one log file per run (git-ignored)
 ```
 

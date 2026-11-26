@@ -3,3 +3,6 @@ data/raw/*.csv
 logs/
 __pycache__/
 .pytest_cache/
+data/raw/*.json
+data/raw/*.part
+site/
