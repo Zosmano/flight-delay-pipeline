@@ -17,6 +17,16 @@ LOOKUPS = {"L_UNIQUE_CARRIERS.csv": "lkp_carriers", "L_AIRPORT.csv": "lkp_airpor
            "L_CANCELLATION.csv": "lkp_cancellation"}
 
 
+MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def period_label(months, year, sep="-"):
+    """'Jan-Sep 2026' for the months present, so labels follow the data as new months arrive."""
+    months = sorted(int(m) for m in months)
+    first, last = MONTH_ABBR[months[0] - 1], MONTH_ABBR[months[-1] - 1]
+    return f"{first} {year}" if first == last else f"{first}{sep}{last} {year}"
+
+
 def load(path=None):
     p = Path(path or os.environ.get("FLIGHTPIPE_CONFIG") or ROOT / "pipeline.toml").resolve()
     cfg = tomllib.loads(p.read_text(encoding="utf-8-sig"))

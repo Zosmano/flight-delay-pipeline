@@ -1,0 +1,87 @@
+# Monthly refresh: download new BTS months, run every stage, publish the results page.
+# Runs on the 20th of each month, when a DOT report PDF is added to reference/atcr, or by hand
+# (Actions tab > monthly refresh > Run workflow). A failed check or reconciliation stops the job
+# before anything is published, and GitHub emails the repository owner.
+name: monthly refresh
+
+on:
+  schedule:
+    - cron: "0 12 20 * *"   # 12:00 UTC on the 20th
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "reference/atcr/**"
+      - "reference/manual_reference.csv"
+      - "pipeline.toml"
+
+permissions:
+  contents: write   # commit the refreshed outputs
+  pages: write      # publish the results page
+  id-token: write
+
+concurrency:
+  group: monthly-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Restore BTS months downloaded by earlier runs
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: bts-raw-${{ github.run_id }}
+          restore-keys: bts-raw-
+
+      - name: Fetch new or revised months from BTS
+        run: python -m flightpipe fetch
+
+      - name: Keep the downloaded months for next time
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw
+          key: bts-raw-${{ github.run_id }}
+
+      - name: Load, check, reconcile and analyse
+        run: python -m flightpipe run
+
+      - name: Build the results page
+        run: python -m flightpipe site
+
+      - name: Commit the refreshed outputs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add outputs
+          if git diff --cached --quiet; then
+            echo "Outputs unchanged."
+          else
+            git commit -m "Monthly refresh: outputs from run ${{ github.run_id }}"
+            git push
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publish:
+    needs: refresh
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

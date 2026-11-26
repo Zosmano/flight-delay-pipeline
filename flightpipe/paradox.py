@@ -1,7 +1,7 @@
 """Simpson's paradox test: carrier A vs carrier B on arrivals into a set of airports.
 
 The crude comparison pools every arrival. The stratified comparison holds the destination
-airport and month fixed: one stratum per airport-by-month group (3 airports x 7 months = 21),
+airport and month fixed: one stratum per airport-by-month group (e.g. 3 airports x 7 months = 21),
 and the stratum differences are combined with Mantel-Haenszel weights n_a*n_b/(n_a+n_b).
 95% intervals: Wald (flights treated as independent) and a cluster bootstrap that resamples
 whole days, because flights on the same day share weather and air-traffic delays.
@@ -12,6 +12,8 @@ import sqlite3
 
 import numpy as np
 import pandas as pd
+
+from .config import period_label
 
 log = logging.getLogger("flightpipe.paradox")
 Z = 1.959963984540054
@@ -60,7 +62,7 @@ def run(cfg, run_id):
         return t
     monthly = rates(raw, ["month", "carrier"])
     monthly["period"] = monthly.month.map(lambda m: f"{cfg['load']['year']}-{m:02d}")
-    overall = rates(raw, ["carrier"]).assign(period=f"{cfg['load']['year']} Jan-Jul overall")
+    overall = rates(raw, ["carrier"]).assign(period=f"{period_label(raw.month.unique(), cfg['load']['year'])} overall")
     summary = pd.concat([monthly, overall], ignore_index=True)
     summary["carrier"] = summary.carrier.map(short)
     summary = summary.rename(columns={"flights": "scheduled_flights", "on_time": "on_time_flights"})[
@@ -117,7 +119,7 @@ def run(cfg, run_id):
         "strata_where_a_leads": int((s.diff_pts > 0).sum()),
         "strata_where_a_leads_significantly": int((s.ci_low > 0).sum()),
         "strata_where_b_leads_significantly": int((s.ci_high < 0).sum()),
-        "months_a_led_pooled": led,
+        "months_a_led_pooled": led, "months": int(len(mrates)),
         "bootstrap": {"reps": p["bootstrap_reps"], "seed": p["seed"], "cluster": "flight date"},
     }
     res["paradox"] = bool(np.sign(crude) != np.sign(mh) and

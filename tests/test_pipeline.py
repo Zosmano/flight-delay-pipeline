@@ -118,3 +118,33 @@ def test_parse_table_1b_uses_own_flight_rows():
     assert t[(2, "SOUTHWEST AIRLINES")] == 80.8
     assert (2, "SPIRIT AIRLINES") not in t.index      # N/A is skipped
     assert not any("BRANDED" in c for _, c in t.index)
+
+
+def test_bts_zip_is_converted_to_the_pipeline_columns_and_loads(cfg):
+    """The monthly zip BTS publishes uses other column names and 109 fields; fetch keeps the
+    pipeline's 25 under the table-download names, and the load step accepts the result."""
+    import io
+    import zipfile
+    from flightpipe import fetch
+    rows = pd.DataFrame([flight(day=d, arr_delay=5 * d) for d in range(1, 5)])
+    back = {v: k for k, v in fetch.PREZIP_COLS.items()}
+    z = rows.rename(columns=back)
+    z["FlightDate"] = [f"2026-01-{d:02d}" for d in range(1, 5)]
+    z["DOT_ID_Reporting_Airline"] = 19393          # an extra field the pipeline drops
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("readme.html", "<p>BTS</p>")
+        zf.writestr("On_Time_Reporting_2026_1.csv", z.to_csv(index=False))
+    out = cfg["paths"]["raw_dir"] / "bts_ontime_2026_01.csv"
+    assert fetch.convert(buf.getvalue(), out) == 4
+    assert list(pd.read_csv(out, nrows=0).columns) == fetch.FLIGHT_COLS
+    result = load.run(cfg)
+    assert result["schema_problems"] == [] and count(cfg) == 4
+    assert count(cfg, "SELECT MIN(FL_DATE) FROM flights") == "2026-01-01"
+
+
+def test_fetch_refuses_a_folder_of_hand_downloaded_months(cfg):
+    from flightpipe import fetch
+    write_month(cfg["paths"]["raw_dir"], [flight()])
+    with pytest.raises(RuntimeError, match="hand-downloaded"):
+        fetch.run(cfg)                                      # stops before any download

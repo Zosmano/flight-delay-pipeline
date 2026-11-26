@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 
-from .config import ROOT
+from .config import ROOT, period_label
 
 log = logging.getLogger("flightpipe.insights")
 SQL_DIR = ROOT / "sql"
@@ -60,6 +60,7 @@ class Insights:
         self.cfg = cfg
         out = cfg["paths"]["outputs"]
         self.tables, self.figures = out / "tables", out / "figures"
+        self.period = self.period_words = str(cfg["load"]["year"])  # set from the data in run()
         self.tables.mkdir(parents=True, exist_ok=True)
         self.figures.mkdir(parents=True, exist_ok=True)
 
@@ -80,7 +81,7 @@ class Insights:
         ax.text(nat, len(t) - 0.35, f" all carriers {nat:.1f}%", color=INK_2, fontsize=8)
         ax.set_xlim(50, 90)
         ax.set_xlabel("On-time arrivals, % of scheduled flights (DOT definition)")
-        ax.set_title("On-time arrival rate by carrier, Jan-Jul 2026", loc="left")
+        ax.set_title(f"On-time arrival rate by carrier, {self.period}", loc="left")
         tidy(ax)
         self.save(fig, "01_carrier_on_time.png")
         return t
@@ -271,7 +272,7 @@ class Insights:
             ax.errorbar(v[1], 1, xerr=[[v[1] - r.adjusted_lo], [r.adjusted_hi - v[1]]], color=INK, capsize=4)
             ax.axvline(0, color=INK, lw=0.8)
             ax.set_xlabel(f"On-time rate difference, {r.carrier_a} minus {r.carrier_b} (percentage points)")
-            ax.set_title("Overall ranking vs. like-for-like comparison, Jan to Jul 2026")
+            ax.set_title(f"Overall ranking vs. like-for-like comparison, {self.period_words}")
             tidy(ax)
             fig.tight_layout()
             self.save(fig, "07_simpsons_paradox.png")
@@ -286,6 +287,9 @@ def run(cfg, run_id):
         "carriers", con, if_exists="replace", index=False)
     con.executescript((SQL_DIR / "00_views.sql").read_text(encoding="utf-8"))
     ins = Insights(cfg)
+    months = [m for (m,) in con.execute("SELECT DISTINCT MONTH FROM flights")]
+    ins.period = period_label(months, cfg["load"]["year"])
+    ins.period_words = period_label(months, cfg["load"]["year"], sep=" to ")
     extract = query(con, "07_bi_extract.sql")
     extract.to_csv(ins.tables / "bi_extract_month_carrier_airport.csv", index=False)
     res = {"scorecard": ins.scorecard(con), "heatmap": ins.monthly_heatmap(con), "causes": ins.delay_causes(con),
