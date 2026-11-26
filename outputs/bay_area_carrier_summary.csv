@@ -13,5 +13,9 @@ period,carrier,scheduled_flights,on_time_flights,on_time_rate_pct
 2026-06,Southwest,5481,3181,58.04
 2026-07,SkyWest,3270,1713,52.39
 2026-07,Southwest,5702,3877,67.99
-2026 Jan-Jul overall,SkyWest,22481,14618,65.02
-2026 Jan-Jul overall,Southwest,36727,26820,73.03
+2026-08,SkyWest,3261,1912,58.63
+2026-08,Southwest,5559,3657,65.79
+2026-09,SkyWest,3047,2018,66.23
+2026-09,Southwest,5323,3561,66.9
+Jan-Sep 2026 overall,SkyWest,28789,18548,64.43
+Jan-Sep 2026 overall,Southwest,47609,34038,71.49

@@ -1,26 +1,28 @@
-# Run report: 20261107T191628Z
+# Run report: 20261126T225838Z
 
-Status: **success**. Started 2026-11-07 19:16 UTC, 93 seconds.
+Status: **success**. Started 2026-11-26 22:58 UTC, 105 seconds.
 
 ## 1. Load
 
-4,120,342 flight records in `flights.db` from 7 monthly files.
+5,298,997 flight records in `flights.db` from 9 monthly files.
 
 | File | Period | Rows inserted | Duplicates skipped | This run |
 |---|---|---:|---:|---|
-| T_ONTIME_REPORTING_Jan.csv | 2026-01 | 544,003 | 0 | skipped |
-| T_ONTIME_REPORTING_Feb.csv | 2026-02 | 515,037 | 0 | skipped |
-| T_ONTIME_REPORTING_Mar.csv | 2026-03 | 612,102 | 0 | skipped |
-| T_ONTIME_REPORTING_Apr.csv | 2026-04 | 597,919 | 0 | skipped |
-| T_ONTIME_REPORTING_May.csv | 2026-05 | 611,734 | 1 | skipped |
-| T_ONTIME_REPORTING_Jun.csv | 2026-06 | 607,577 | 0 | skipped |
-| T_ONTIME_REPORTING_Jul.csv | 2026-07 | 631,970 | 0 | skipped |
+| bts_ontime_2026_01.csv | 2026-01 | 544,003 | 0 | loaded |
+| bts_ontime_2026_02.csv | 2026-02 | 515,037 | 0 | loaded |
+| bts_ontime_2026_03.csv | 2026-03 | 612,102 | 0 | loaded |
+| bts_ontime_2026_04.csv | 2026-04 | 597,919 | 0 | loaded |
+| bts_ontime_2026_05.csv | 2026-05 | 611,734 | 1 | loaded |
+| bts_ontime_2026_06.csv | 2026-06 | 607,577 | 0 | loaded |
+| bts_ontime_2026_07.csv | 2026-07 | 631,970 | 0 | loaded |
+| bts_ontime_2026_08.csv | 2026-08 | 608,389 | 0 | loaded |
+| bts_ontime_2026_09.csv | 2026-09 | 570,266 | 0 | loaded |
 
 ## 2. Data-quality checks
 
 All 12 checks ran: 11 found no problems, 0 stopped the run and 1 flagged rows for review.
 
-DQ-12 flagged 105 flights: 104 where every cause was reported as 0 minutes; 1 where no causes were reported (carriers: WN 104, F9 1). These come from the BTS source files. The flights are valid for on-time reporting, so they are kept, and each one is listed in `dq_exceptions.csv`.
+DQ-12 flagged 146 flights: 145 where every cause was reported as 0 minutes; 1 where no causes were reported (carriers: WN 145, F9 1). These come from the BTS source files. The flights are valid for on-time reporting, so they are kept, and each one is listed in `dq_exceptions.csv`.
 
 | Check | What it tests | If it finds a problem | Result |
 |---|---|---|---|
@@ -35,11 +37,13 @@ DQ-12 flagged 105 flights: 104 where every cause was reported as 0 minutes; 1 wh
 | DQ-09 | Operated flights have an arrival delay | stops the run | pass |
 | DQ-10 | The 15-minute flag agrees with the arrival delay | stops the run | pass |
 | DQ-11 | Scheduled times are valid hhmm clock times | stops the run | pass |
-| DQ-12 | Delay-cause minutes add up to the arrival delay (flights 15+ min late) | lists the rows; run continues | 105 rows flagged |
+| DQ-12 | Delay-cause minutes add up to the arrival delay (flights 15+ min late) | lists the rows; run continues | 146 rows flagged |
 
 ## 3. Reconciliation with DOT's published figures
 
 **96 of 96** published on-time rates reproduced within +/-0.05 points (89 carrier-months and 7 monthly all-carrier totals). 91 published figures were extracted from the ATCR PDFs automatically; 5 were typed in from a report not on file (`reference/manual_reference.csv`).
+
+Not yet reconciled: 2026-08, 2026-09. These months are loaded and charted, but DOT's report for them is not in `reference/atcr` yet; add the PDF and the next run checks them.
 
 Largest differences:
 
@@ -53,22 +57,22 @@ Largest differences:
 
 ## 4. Simpson's paradox: SkyWest vs Southwest, arrivals at OAK, SFO, SJC
 
-Pooled across the airports, SkyWest is on time 65.0% of the time (22,481 flights) and Southwest 73.0% (36,727). SkyWest led in 1 of 7 months on the pooled figures.
+Pooled across the airports, SkyWest is on time 64.4% of the time (28,789 flights) and Southwest 71.5% (47,609). SkyWest led in 1 of 9 months on the pooled figures.
 
 | Comparison | SkyWest minus Southwest (points) | 95% CI, flights independent | 95% CI, resampling days |
 |---|---:|---|---|
-| Pooled (crude) | -8.0 | -8.8 to -7.2 | -9.6 to -6.5 |
-| Same airport and month (21 groups) | +9.6 | +8.7 to +10.5 | +8.2 to +11.0 |
+| Pooled (crude) | -7.1 | -7.8 to -6.4 | -8.5 to -5.7 |
+| Same airport and month (27 groups) | +11.1 | +10.3 to +11.9 | +9.9 to +12.2 |
 
-SkyWest is ahead in 18 of 21 airport-by-month groups (significantly in 15); Southwest is significantly ahead in 0. Paradox detected: **yes**.
+SkyWest is ahead in 24 of 27 airport-by-month groups (significantly in 21); Southwest is significantly ahead in 0. Paradox detected: **yes**.
 
 Why the pooled figure reverses:
 
 | Airport | SkyWest on time | Southwest on time | Share of SkyWest flights | Share of Southwest flights | Gap, same month |
 |---|---:|---:|---:|---:|---|
-| OAK | 87.1% | 78.1% | 4% | 43% | +10.6 (+8.4 to +12.8) |
-| SFO | 59.9% | 48.4% | 81% | 16% | +9.7 (+8.4 to +11.1) |
-| SJC | 86.8% | 77.4% | 15% | 41% | +9.2 (+7.9 to +10.5) |
+| OAK | 86.1% | 76.8% | 5% | 42% | +10.9 (+9.1 to +12.8) |
+| SFO | 59.1% | 46.0% | 81% | 17% | +11.7 (+10.5 to +12.9) |
+| SJC | 86.7% | 76.4% | 14% | 41% | +10.0 (+8.8 to +11.2) |
 
 ![Pooled vs stratified](paradox.png)
 
@@ -76,7 +80,7 @@ Strata are destination airport by month; the stratified estimate uses Mantel-Hae
 
 ## 5. Operational insights
 
-On-time leaders: Alaska Airlines 79.5%, Delta Air Lines 79.0%; lowest: Spirit Airlines 59.8%. Carrier-pair test at the same origin airport and month: 8 of 78 pairs reverse, 3 of them covering at least half of both carriers' flights.
+On-time leaders: Delta Air Lines 79.0%, Alaska Airlines 78.9%; lowest: Spirit Airlines 59.8%. Carrier-pair test at the same origin airport and month: 8 of 78 pairs reverse, 2 of them covering at least half of both carriers' flights.
 
 | Figure | Table |
 |---|---|
