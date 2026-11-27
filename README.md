@@ -2,7 +2,7 @@
 
 [![Live interactive app](https://img.shields.io/badge/%E2%9C%88%EF%B8%8F_Live_interactive_app-0D2A52?style=for-the-badge)](https://zosmano.github.io/flight-delay-pipeline/)
 [![Run report](https://img.shields.io/badge/Run_report-2563EB?style=for-the-badge)](https://zosmano.github.io/flight-delay-pipeline/report.html)
-[![Monthly refresh](https://img.shields.io/github/actions/workflow/status/Zosmano/flight-delay-pipeline/monthly.yml?style=for-the-badge&label=Monthly%20refresh)](https://github.com/Zosmano/flight-delay-pipeline/actions)
+[![Refreshed monthly](https://img.shields.io/badge/Refreshed_monthly-12965A?style=for-the-badge)](https://github.com/Zosmano/flight-delay-pipeline/actions)
 
 A reproducible ETL pipeline in Python, SQL and SQLite. It loads each monthly Bureau of
 Transportation Statistics (BTS) on-time file (January to September 2026 so far) into SQLite. It then runs
