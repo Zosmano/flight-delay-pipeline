@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>U.S. Flight Delays, __PERIOD__</title>
+<meta name="description" content="Interactive analysis of __FLIGHTS__ U.S. flights (__PERIOD__): filter by month, carrier and airport, compare carriers like for like, and check the data against DOT's published figures. Refreshed monthly.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f4ef;--panel:#ffffff;--panel2:#f0efe9;--ink:#141c27;--ink2:#576170;--ink3:#8a929e;--line:#e1dfd6;
+--accent:#1f6fd1;--accent-soft:#dce9fa;--hi:#d9822b;--ok:#17804a;--ok-soft:#e1f3e8;--bad:#b42318;--bad-soft:#fbe7e4;--warn:#a86200;--warn-soft:#fbf0dc;
+--c1:#2a78d6;--c2:#eb6834;--c3:#1baf7a;--c4:#e0a100;--c5:#e87ba4;--faint:#c9cdd3;
+--f:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fm:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1218;--panel:#151c25;--panel2:#1b2430;--ink:#e6eaf0;--ink2:#9ba7b6;--ink3:#6c7786;--line:#263142;
+--accent:#5d9ef0;--accent-soft:#1b2e48;--hi:#f0a649;--ok:#4cc38a;--ok-soft:#12301f;--bad:#ff7d70;--bad-soft:#3a1714;--warn:#f0b54a;--warn-soft:#33270f;--faint:#3a4554;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1218;--panel:#151c25;--panel2:#1b2430;--ink:#e6eaf0;--ink2:#9ba7b6;--ink3:#6c7786;--line:#263142;
+--accent:#5d9ef0;--accent-soft:#1b2e48;--hi:#f0a649;--ok:#4cc38a;--ok-soft:#12301f;--bad:#ff7d70;--bad-soft:#3a1714;--warn:#f0b54a;--warn-soft:#33270f;--faint:#3a4554;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--f)}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--accent)}
+.kicker{font:600 11.5px/1.4 var(--fm);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(26px,4.2vw,40px);line-height:1.12;margin:8px 0 8px;letter-spacing:-.01em;text-wrap:balance}
+.lede{color:var(--ink2);max-width:72ch;margin:0 0 12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--ink2);font-size:13.5px}.meta b{color:var(--ink);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:1px 9px;border-radius:999px;font-weight:600;font-size:12.5px}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}.pill.bad{background:var(--bad-soft);color:var(--bad)}.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.code{font:600 12.5px var(--fm);letter-spacing:.02em}
+/* filter bar */
+.filters{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;margin:18px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+ padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;box-shadow:0 4px 14px -10px rgba(0,0,0,.25)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.filters label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--ink2);font-weight:600;letter-spacing:.02em;min-width:0}
+select,input{font:inherit;font-size:14px;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0;max-width:100%}
+input[type=number]{width:5.5em}
+#apt{width:14em}
+button{font:inherit;font-size:13.5px;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:6px 12px}
+button:hover{border-color:var(--ink3)}
+.showing{flex:1 1 220px;font-size:13px;color:var(--ink2);text-align:right;min-width:0}
+.showing b{color:var(--ink)}
+/* tabs */
+.tabs{display:flex;gap:4px;margin:16px 0 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;border-radius:0;padding:9px 12px;color:var(--ink2);font-weight:600;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+/* layout */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.s12{grid-column:span 12}.s7{grid-column:span 7}.s5{grid-column:span 5}.s6{grid-column:span 6}
+@media (max-width:860px){.s7,.s5,.s6{grid-column:span 12}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h2{font-size:15.5px;margin:0 0 2px;letter-spacing:-.005em;text-wrap:balance}
+.card .sub{color:var(--ink2);font-size:13px;margin:0 0 12px;max-width:80ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+.kpi .l{font-size:12px;color:var(--ink2);font-weight:600}
+.kpi .v{font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.good{color:var(--ok)}.poor{color:var(--bad)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink2);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend i.ln{height:3px;border-radius:2px;width:16px;vertical-align:3px}
+.chart{width:100%;min-height:60px}
+.chart svg{display:block;overflow:visible}
+.ax{font:11px var(--f);fill:var(--ink3)}
+.gl{stroke:var(--line);stroke-width:1}
+/* dot rows */
+.rows{display:flex;flex-direction:column;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 54px;gap:10px;align-items:center;padding:4px 6px;border-radius:7px;cursor:pointer;font-size:13px}
+.row:hover{background:var(--panel2)}.row.sel{background:var(--accent-soft)}
+.row .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.track{position:relative;height:18px}
+.track .ref{position:absolute;top:-2px;bottom:-2px;width:0;border-left:1.5px dashed var(--ink3)}
+.track .wh{position:absolute;top:8px;height:2px;background:var(--ink3);border-radius:1px}
+.track .dt{position:absolute;top:3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
+.row.sel .dt{background:var(--hi)}
+.scale{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 54px;gap:10px;font-size:11px;color:var(--ink3);padding:0 6px}
+.scale div{display:flex;justify-content:space-between}
+/* stacked bars */
+.stk{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 92px;gap:10px;align-items:center;padding:3px 6px;border-radius:7px;font-size:13px;cursor:pointer}
+.stk:hover{background:var(--panel2)}.stk.sel{background:var(--accent-soft)}.stk.base{font-weight:600}
+.stk .bar{display:flex;height:14px;border-radius:3px;overflow:hidden;background:var(--panel2)}
+.stk .bar span{display:block;height:100%}
+.stk .val{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2);white-space:nowrap;font-size:12.5px}.stk .val b{color:var(--ink)}
+.cols{display:flex;align-items:flex-end;gap:6px;height:190px;padding-top:18px}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%;position:relative;min-width:0}
+.col .seg{width:100%}
+.col .top{font-size:11px;color:var(--ink2);text-align:center;font-variant-numeric:tabular-nums;margin-bottom:3px}
+.col .lab{font-size:11px;color:var(--ink3);text-align:center;margin-top:4px}
+/* tables */
+.tblw{overflow-x:auto;margin:0 -4px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--ink2);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--panel)}
+th.sort{cursor:pointer;user-select:none}th.sort:hover{color:var(--ink)}
+tbody tr.click{cursor:pointer}tbody tr.click:hover td{background:var(--panel2)}
+td.l{text-align:left;white-space:normal}
+.city{color:var(--ink2);font-size:12px}
+.mini{display:inline-block;height:8px;border-radius:2px;background:var(--accent);vertical-align:middle;margin-left:6px;opacity:.8}
+.tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin-bottom:10px}
+.tools label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;color:var(--ink2);font-weight:600}
+/* compare */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:999px;padding:4px 11px;font-size:12.5px}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin:4px 0 12px}
+.big{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel2);min-width:0}
+.big .l{font-size:12px;font-weight:600;color:var(--ink2)}
+.big .v{font-size:32px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.2}
+.big .d{font-size:12.5px;color:var(--ink2)}
+.verdict{border-left:3px solid var(--hi);background:var(--warn-soft);padding:10px 14px;border-radius:0 10px 10px 0;margin:0 0 12px;max-width:90ch}
+.verdict.none{border-left-color:var(--ink3);background:var(--panel2)}
+.ab{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.note{color:var(--ink2);font-size:12.5px;max-width:90ch}
+.empty{color:var(--ink2);padding:24px 0;text-align:center}
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:7px 9px;border-radius:8px;max-width:260px;line-height:1.45;box-shadow:0 6px 18px -6px rgba(0,0,0,.4)}
+.tip b{font-weight:600}
+.dq td:nth-child(2){text-align:left;white-space:normal;min-width:240px}
+.mx td,.mx th{text-align:center;padding:6px 6px}.mx td:first-child,.mx th:first-child{text-align:left}
+.mx td.m{color:var(--ok)}.mx td.x{color:var(--bad);font-weight:700}.mx td.na{color:var(--ink3)}
+footer{margin-top:36px;border-top:1px solid var(--line);padding-top:14px;color:var(--ink2);font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+@media (max-width:560px){.row,.scale{grid-template-columns:minmax(0,96px) minmax(0,1fr) 46px;gap:8px}.stk{grid-template-columns:minmax(0,90px) minmax(0,1fr) 86px;gap:8px}.stk .val{font-size:11.5px}
+ .showing{text-align:left;flex-basis:100%}#apt{width:11em}.kpi .v{font-size:23px}.filters{position:static}}
+</style></head><body>
+<div class="wrap">
+<header>
+  <div class="kicker">Live analysis · BTS on-time data · refreshed monthly</div>
+  <h1 id="title">U.S. flight delays, __PERIOD__</h1>
+  <p class="lede">Every scheduled flight by the 13 largest U.S. carriers, __FLIGHTS__ in all. Pick months, a carrier or an airport and the page recomputes everything from the pipeline's tables. The <b>Fair comparison</b> tab tests whether one carrier really beats another once you compare the same airports in the same months.</p>
+  <div class="meta" id="meta"></div>
+</header>
+
+<div class="filters" id="filters" role="search">
+  <label>From<select id="m0"></select></label>
+  <label>To<select id="m1"></select></label>
+  <label>Carrier<select id="car"></select></label>
+  <label>Departing from<input id="apt" list="aptlist" placeholder="All airports" autocomplete="off" spellcheck="false"><datalist id="aptlist"></datalist></label>
+  <button id="reset" type="button">Reset</button>
+  <div class="showing" id="showing"></div>
+</div>
+
+<nav class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-tab="overview">Overview</button>
+  <button role="tab" data-tab="airports">Airports</button>
+  <button role="tab" data-tab="hours">Time of day</button>
+  <button role="tab" data-tab="compare">Fair comparison</button>
+  <button role="tab" data-tab="checks">Data checks</button>
+</nav>
+
+<main>
+<section id="t-overview" hidden>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid" style="margin-top:14px">
+    <div class="card s7"><h2>On-time arrivals by month</h2><p class="sub" id="trend-sub"></p><div class="chart" id="trend"></div><div class="legend" id="trend-leg"></div></div>
+    <div class="card s5"><h2>Carriers ranked by on-time arrivals</h2><p class="sub" id="rank-sub"></p><div id="rank"></div></div>
+    <div class="card s7"><h2>Where the delay minutes come from</h2><p class="sub">Minutes of arrival delay per scheduled flight, split by the cause the airline reported (flights 15+ minutes late). Carrier and late-aircraft minutes are the ones an airline controls. Click a row to filter.</p><div id="causes"></div><div class="legend" id="cause-leg"></div></div>
+    <div class="card s5"><h2>Cancellations by reason</h2><p class="sub" id="canc-sub"></p><div id="canc"></div><div class="legend" id="canc-leg"></div></div>
+  </div>
+</section>
+
+<section id="t-airports" hidden>
+  <div class="card">
+    <h2>Departure airports</h2>
+    <p class="sub">Flights departing each airport for the months and carrier in the filter bar. Click a column to sort; click an airport to filter the whole page to it.</p>
+    <div class="tools">
+      <label>Search<input id="aq" placeholder="Code or city" autocomplete="off"></label>
+      <label>At least<select id="amin"><option value="100">100 flights</option><option value="1000" selected>1,000 flights</option><option value="10000">10,000 flights</option><option value="50000">50,000 flights</option></select></label>
+      <span class="note" id="acount"></span>
+    </div>
+    <div class="tblw"><table id="atable"></table></div>
+  </div>
+</section>
+
+<section id="t-hours" hidden>
+  <div class="grid">
+    <div class="card s12"><h2>On-time arrivals by scheduled departure hour</h2><p class="sub" id="hour-sub"></p><div class="chart" id="hourline"></div><div class="legend" id="hour-leg"></div></div>
+    <div class="card s12"><h2>Delay minutes build through the day</h2><p class="sub">Average delay minutes per operated flight, by cause and scheduled departure hour. Late-arriving aircraft carry earlier delays into the evening.</p><div id="hourbars"></div><div class="legend" id="hourbar-leg"></div></div>
+  </div>
+</section>
+
+<section id="t-compare" hidden>
+  <div class="card">
+    <h2>Fair comparison: same airports, same months</h2>
+    <p class="sub">An airline that flies mostly into congested airports can look worse overall even if it beats its rivals at every airport. This is Simpson's paradox. The test compares arrivals into the airports you pick, one airport-and-month group at a time, and combines the groups with Mantel–Haenszel weights. Months come from the filter bar.</p>
+    <div class="tools">
+      <label><span><span class="ab" style="background:var(--hi)"></span>Carrier A</span><select id="ca"></select></label>
+      <label><span><span class="ab" style="background:var(--accent)"></span>Carrier B</span><select id="cb"></select></label>
+      <label>Arrival airports (codes)<input id="cset" style="width:13em" autocomplete="off" spellcheck="false"></label>
+      <label>Min flights per group<input id="cmin" type="number" min="1" step="1"></label>
+      <button id="swap" type="button">Swap A and B</button>
+    </div>
+    <div class="chips" id="presets" style="margin-bottom:14px"></div>
+    <div id="cmp"></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h2>Every carrier pair at these airports</h2>
+    <p class="sub">Pairs where both carriers fly enough into the airports above for at least half their flights to be compared. A reversal means the overall leader loses the like-for-like comparison, and the like-for-like gap is statistically clear. Click a pair to load it.</p>
+    <div class="tblw"><table id="pairs"></table></div>
+  </div>
+</section>
+
+<section id="t-checks" hidden>
+  <div class="grid">
+    <div class="card s12"><h2>Does the data match DOT's own numbers?</h2><p class="sub" id="rec-sub"></p><div class="tblw"><table class="mx" id="recmx"></table></div><p class="note" id="rec-note"></p></div>
+    <div class="card s7"><h2>Data quality checks</h2><p class="sub">Run on every row before any analysis. A failed blocking check stops the run and nothing is published.</p><div class="tblw"><table class="dq" id="dq"></table></div></div>
+    <div class="card s5"><h2>Files loaded this run</h2><p class="sub" id="run-sub"></p><div class="tblw"><table id="files"></table></div></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span>Source: U.S. Department of Transportation, Bureau of Transportation Statistics, Airline On-Time Performance Data, and DOT's Air Travel Consumer Report (public domain). Built by Osman Zakaria, PMP.</span>
+  <span id="links"></span>
+</footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const D = /*__DATA__*/null;
+(function () {
+"use strict";
+const $ = id => document.getElementById(id);
+const MON = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONL = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const CAUSES = [["Carrier", "--c1", 8], ["Late aircraft", "--c2", 9], ["National Air System", "--c3", 10], ["Weather", "--c4", 11], ["Security", "--c5", 12]];
+const REASON_COL = {A: "--c1", B: "--c4", C: "--c3", D: "--c5"};
+const nf = new Intl.NumberFormat("en-US");
+const f0 = n => nf.format(Math.round(n));
+const pc = (x, d = 1) => Number.isFinite(x) ? (100 * x).toFixed(d) + "%" : "–";
+const sg = (x, d = 1) => Number.isFinite(x) ? (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(d) : "–";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const M = D.meta.months, Y = D.meta.year, CAR = D.carriers, AP = D.airports;
+const carIdx = new Map(CAR.map((c, i) => [c[0], i]));
+const apIdx = new Map(AP.map((a, i) => [a[0], i]));
+const S = {m0: M[0], m1: M[M.length - 1], c: -1, a: -1, tab: "overview", q: "", amin: 1000, asort: ["n", -1],
+  A: carIdx.get(D.pair.a) ?? 0, B: carIdx.get(D.pair.b) ?? 1, set: D.pair.airports.slice(), minN: D.pair.min};
+const PRESETS = [["Bay Area", ["OAK", "SFO", "SJC"]], ["New York", ["EWR", "JFK", "LGA"]], ["Chicago", ["MDW", "ORD"]],
+  ["Washington", ["BWI", "DCA", "IAD"]], ["Los Angeles area", ["BUR", "LAX", "LGB", "ONT", "SNA"]], ["Dallas", ["DAL", "DFW"]],
+  ["Houston", ["HOU", "IAH"]], ["South Florida", ["FLL", "MIA", "PBI"]]];
+
+const per = (a, b) => a === b ? `${MON[a]} ${Y}` : `${MON[a]}–${MON[b]} ${Y}`;
+const inM = m => m >= S.m0 && m <= S.m1;
+const cname = i => CAR[i][1];
+const poss = s => s.endsWith("s") ? s + "'" : s + "'s";
+const aname = i => `${AP[i][0]} · ${AP[i][1]}`;
+
+// ---------- aggregation ----------
+function sumO(o) {                       // o: {c, a} (-1 = all); months from S
+  const t = new Array(13).fill(0);
+  for (const r of D.O) {
+    if (!inM(r[0]) || (o.c >= 0 && r[1] !== o.c) || (o.a >= 0 && r[2] !== o.a)) continue;
+    for (let i = 3; i < 13; i++) t[i] += r[i];
+  }
+  return t;
+}
+function groupO(o, key) {                // key: column index to group by
+  const g = new Map();
+  for (const r of D.O) {
+    if (!inM(r[0]) || (o.c >= 0 && r[1] !== o.c) || (o.a >= 0 && r[2] !== o.a)) continue;
+    let t = g.get(r[key]); if (!t) g.set(r[key], t = new Array(13).fill(0));
+    for (let i = 3; i < 13; i++) t[i] += r[i];
+  }
+  return g;
+}
+const rate = t => t[3] ? t[4] / t[3] : NaN;
+const delayMin = t => t[8] + t[9] + t[10] + t[11] + t[12];
+const operated = t => t[3] - t[5] - t[6];
+function wilson(k, n) {
+  if (!n) return [NaN, NaN];
+  const z = 1.959964, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d;
+  const h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+  return [c - h, c + h];
+}
+
+// ---------- tooltip ----------
+const tip = $("tip");
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let left = x + 14, top = y + 14;
+  if (left + w > innerWidth - 8) left = x - w - 14;
+  if (top + h > innerHeight - 8) top = y - h - 14;
+  tip.style.left = Math.max(8, left) + "px"; tip.style.top = Math.max(8, top) + "px";
+}
+const hideTip = () => { tip.hidden = true; };
+
+// ---------- line chart (SVG, drawn at the container's width) ----------
+function niceStep(span) { const r = span / 4, p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+function lineChart(el, o) {
+  const W = Math.max(160, el.clientWidth), H = o.h || 240, L = 40, R = 12, T = 10, B = 26;
+  const xs = o.xs, n = xs.length;
+  const vals = o.series.flatMap(s => s.vals.filter(v => v != null && Number.isFinite(v)));
+  if (!vals.length) { el.innerHTML = '<div class="empty">No flights match these filters.</div>'; return; }
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = Math.max(2, (hi - lo) * 0.12); lo -= pad; hi += pad;
+  if (o.clamp) { lo = Math.max(o.clamp[0], lo); hi = Math.min(o.clamp[1], hi); }
+  const st = niceStep(hi - lo); lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  const X = i => n === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (n - 1);
+  const Yp = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || "line chart")}">`;
+  for (let v = lo; v <= hi + 1e-9; v += st) s += `<line class="gl" x1="${L}" x2="${W - R}" y1="${Yp(v)}" y2="${Yp(v)}"/><text class="ax" x="${L - 6}" y="${Yp(v) + 3.5}" text-anchor="end">${+v.toFixed(1)}${o.unit || ""}</text>`;
+  const every = Math.ceil(n / Math.max(2, Math.floor((W - L - R) / 42)));
+  xs.forEach((x, i) => { if (i % every === 0 || i === n - 1) s += `<text class="ax" x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(o.xl(x))}</text>`; });
+  const order = o.series.slice().sort((a, b) => (a.z || 0) - (b.z || 0));
+  for (const se of order) {
+    let d = "", pen = false;
+    se.vals.forEach((v, i) => { if (v == null || !Number.isFinite(v)) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Yp(v).toFixed(1); pen = true; });
+    const col = se.color, w = se.w || 2;
+    s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${se.dash ? ` stroke-dasharray="${se.dash}"` : ""}><title>${esc(se.label)}</title></path>`;
+    if (se.dots) se.vals.forEach((v, i) => { if (v != null && Number.isFinite(v)) s += `<circle cx="${X(i)}" cy="${Yp(v)}" r="${n > 14 ? 2.5 : 3.5}" fill="${col}" stroke="${css("--panel")}" stroke-width="1.5"/>`; });
+  }
+  s += `<line id="guide" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="${css("--ink3")}" stroke-width="1" opacity="0"/>`;
+  s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" class="hov"/></svg>`;
+  el.innerHTML = s;
+  const svg = el.querySelector("svg"), guide = svg.querySelector("#guide"), hov = svg.querySelector(".hov");
+  const move = e => {
+    const r = svg.getBoundingClientRect(), px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+    const i = n === 1 ? 0 : Math.max(0, Math.min(n - 1, Math.round((px - L) / ((W - L - R) / (n - 1)))));
+    guide.setAttribute("x1", X(i)); guide.setAttribute("x2", X(i)); guide.setAttribute("opacity", 1);
+    const lines = o.series.filter(se => se.tip !== false && se.vals[i] != null && Number.isFinite(se.vals[i]))
+      .sort((a, b) => b.vals[i] - a.vals[i]).slice(0, 8)
+      .map(se => `<div><span class="ab" style="background:${se.color}"></span>${esc(se.label)}: <b>${se.vals[i].toFixed(1)}${o.unit || ""}</b>${se.extra ? " " + esc(se.extra(i)) : ""}</div>`).join("");
+    showTip(`<b>${esc(o.xlong ? o.xlong(xs[i]) : o.xl(xs[i]))}</b>${lines}`, e.clientX ?? e.touches[0].clientX, e.clientY ?? e.touches[0].clientY);
+  };
+  hov.addEventListener("mousemove", move); hov.addEventListener("touchstart", move, {passive: true});
+  hov.addEventListener("mouseleave", () => { guide.setAttribute("opacity", 0); hideTip(); });
+}
+
+// ---------- filters ----------
+function initFilters() {
+  const mo = M.map(m => `<option value="${m}">${MON[m]} ${Y}</option>`).join("");
+  $("m0").innerHTML = mo; $("m1").innerHTML = mo;
+  $("car").innerHTML = `<option value="-1">All carriers</option>` + CAR.map((c, i) => `<option value="${i}">${esc(c[1])}</option>`).join("");
+  const big = groupO({c: -1, a: -1}, 2);
+  $("aptlist").innerHTML = [...big.entries()].sort((a, b) => b[1][3] - a[1][3]).map(([i]) => `<option value="${AP[i][0]} — ${esc(AP[i][1])}">`).join("");
+  $("m0").onchange = e => { S.m0 = +e.target.value; if (S.m1 < S.m0) S.m1 = S.m0; sync(); };
+  $("m1").onchange = e => { S.m1 = +e.target.value; if (S.m0 > S.m1) S.m0 = S.m1; sync(); };
+  $("car").onchange = e => { S.c = +e.target.value; sync(); };
+  const setApt = () => {
+    const v = $("apt").value.trim().toUpperCase();
+    if (!v) { S.a = -1; sync(); return; }
+    const code = v.slice(0, 3);
+    if (apIdx.has(code)) { S.a = apIdx.get(code); sync(); }
+  };
+  $("apt").addEventListener("change", setApt);
+  $("apt").addEventListener("keydown", e => { if (e.key === "Enter") setApt(); });
+  $("reset").onclick = () => { S.m0 = M[0]; S.m1 = M[M.length - 1]; S.c = -1; S.a = -1; sync(); };
+}
+function sync() {
+  $("m0").value = S.m0; $("m1").value = S.m1; $("car").value = S.c;
+  $("apt").value = S.a >= 0 ? `${AP[S.a][0]} — ${AP[S.a][1]}` : "";
+  const t = sumO(S);
+  $("showing").innerHTML = `<b>${f0(t[3])}</b> flights · ${per(S.m0, S.m1)} · ${S.c >= 0 ? esc(cname(S.c)) : "all carriers"} · ${S.a >= 0 ? "from " + esc(AP[S.a][0]) : "all airports"}`;
+  render();
+}
+
+// ---------- overview ----------
+function kpis() {
+  const t = sumO(S), b = sumO({c: -1, a: -1}), sel = S.c >= 0 || S.a >= 0;
+  if (!t[3]) { $("kpis").innerHTML = '<div class="kpi" style="grid-column:1/-1"><div class="empty">No flights match these filters. Try a wider month range or another airport.</div></div>'; return false; }
+  const ci = wilson(t[4], t[3]);
+  const m = x => ({ot: rate(x), cx: x[5] / x[3], sev: x[7] / operated(x) * 1e4, dm: delayMin(x) / x[3]});
+  const a = m(t), z = m(b);
+  const cmp = (v, bv, fmt, higherBetter) => {
+    if (!sel) return "";
+    const better = higherBetter ? v > bv : v < bv;
+    return `<span class="${better ? "good" : "poor"}">${better ? "Better" : "Worse"}</span> than all flights (${fmt(bv)})`;
+  };
+  const tiles = [
+    ["Scheduled flights", f0(t[3]), sel ? `${t[3] / b[3] < 0.001 ? "under 0.1%" : pc(t[3] / b[3], t[3] / b[3] < 0.01 ? 2 : 1)} of all flights in ${per(S.m0, S.m1)}` : `${f0(t[3] / ((S.m1 - S.m0 + 1)))} a month on average`],
+    ["On-time arrivals", pc(a.ot), sel ? cmp(a.ot, z.ot, pc, true) : `95% CI ${pc(ci[0])}–${pc(ci[1])} · DOT definition`],
+    ["Cancelled", pc(a.cx, 2), sel ? cmp(a.cx, z.cx, x => pc(x, 2), false) : `${f0(t[5])} flights`],
+    ["3-hour+ delays per 10,000 flown", a.sev.toFixed(0), sel ? cmp(a.sev, z.sev, x => x.toFixed(0), false) : `${f0(t[7])} flights arrived 3+ hours late`],
+    ["Delay minutes per flight", a.dm.toFixed(1), sel ? cmp(a.dm, z.dm, x => x.toFixed(1), false) : `${pc((t[8] + t[9]) / delayMin(t), 0)} caused by the airline`]];
+  $("kpis").innerHTML = tiles.map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
+  return true;
+}
+function months() { const r = []; for (let m = S.m0; m <= S.m1; m++) if (M.includes(m)) r.push(m); return r; }
+function trend() {
+  const ms = months(), byCar = new Map(), nat = new Map(), sel = new Map();
+  for (const r of D.O) {
+    if (!inM(r[0])) continue;
+    const add = (mp, k) => { let t = mp.get(k); if (!t) mp.set(k, t = [0, 0]); t[0] += r[3]; t[1] += r[4]; };
+    add(nat, r[0]);
+    if (S.a < 0 || r[2] === S.a) { add(byCar, r[1] * 100 + r[0]); if (S.c < 0 || r[1] === S.c) add(sel, r[0]); }
+  }
+  const v = (mp, k, min = 30) => { const t = mp.get(k); return t && t[0] >= min ? 100 * t[1] / t[0] : null; };
+  const series = [];
+  const faint = css("--faint"), acc = css("--accent"), hi = css("--hi"), ink = css("--ink2");
+  CAR.forEach((c, i) => {
+    if (i === S.c) return;
+    const vals = ms.map(m => v(byCar, i * 100 + m, S.a >= 0 ? 30 : 200));
+    if (vals.some(x => x != null)) series.push({label: c[1], vals, color: faint, w: 1.2, z: 0, tip: S.c < 0});
+  });
+  series.push({label: "All flights, all airports", vals: ms.map(m => v(nat, m)), color: ink, w: 1.8, dash: "5 4", z: 2});
+  if (S.c >= 0 || S.a >= 0) series.push({label: S.c >= 0 ? cname(S.c) + (S.a >= 0 ? " at " + AP[S.a][0] : "") : "All carriers at " + AP[S.a][0], vals: ms.map(m => v(sel, m, 1)), color: S.c >= 0 ? hi : acc, w: 3, dots: true, z: 3});
+  else series[series.length - 1] = Object.assign(series[series.length - 1], {color: acc, w: 3, dash: null, dots: true});
+  lineChart($("trend"), {xs: ms, series, unit: "%", clamp: [0, 100], xl: m => MON[m], xlong: m => MONL[m] + " " + Y, aria: "On-time arrival rate by month"});
+  $("trend-sub").textContent = `Share of scheduled flights arriving less than 15 minutes late (cancelled and diverted flights count as late). Grey lines: each carrier${S.a >= 0 ? " at " + AP[S.a][0] : ""}.`;
+  const leg = [];
+  if (S.c >= 0 || S.a >= 0) leg.push(`<span><i class="ln" style="background:${S.c >= 0 ? hi : acc}"></i>${esc(series[series.length - 1].label)}</span>`, `<span><i class="ln" style="background:${ink}"></i>All flights, all airports</span>`);
+  else leg.push(`<span><i class="ln" style="background:${acc}"></i>All flights</span>`);
+  leg.push(`<span><i class="ln" style="background:${faint}"></i>Each carrier</span>`);
+  $("trend-leg").innerHTML = leg.join("");
+}
+function rank() {
+  const g = groupO({c: -1, a: S.a}, 1), min = S.a >= 0 ? 30 : 500;
+  const rows = [...g.entries()].filter(([, t]) => t[3] >= min).map(([i, t]) => ({i, t, r: rate(t), ci: wilson(t[4], t[3])})).sort((a, b) => b.r - a.r);
+  $("rank-sub").textContent = `${S.a >= 0 ? "Departures from " + aname(S.a) : "All departures"}, ${per(S.m0, S.m1)}. Lines show 95% intervals; the dashed line is the average. Click a carrier to filter.`;
+  if (!rows.length) { $("rank").innerHTML = '<div class="empty">No carrier has enough flights here.</div>'; return; }
+  const all = groupO({c: -1, a: S.a}, 0); let n = 0, k = 0; for (const t of all.values()) { n += t[3]; k += t[4]; }
+  const lo = Math.max(0, Math.floor((Math.min(...rows.map(r => r.ci[0])) * 100 - 2) / 5) * 5), hi = Math.min(100, Math.ceil((Math.max(...rows.map(r => r.ci[1])) * 100 + 2) / 5) * 5);
+  const P = v => ((100 * v - lo) / (hi - lo) * 100).toFixed(2) + "%";
+  $("rank").innerHTML = `<div class="rows">${rows.map(r => `<div class="row${r.i === S.c ? " sel" : ""}" data-c="${r.i}" title="${esc(cname(r.i))}: ${pc(r.r)} of ${f0(r.t[3])} flights">
+    <div class="nm">${esc(cname(r.i))}</div>
+    <div class="track"><div class="ref" style="left:${P(k / n)}"></div><div class="wh" style="left:${P(r.ci[0])};width:calc(${P(r.ci[1])} - ${P(r.ci[0])})"></div><div class="dt" style="left:${P(r.r)}"></div></div>
+    <div class="val">${pc(r.r)}</div></div>`).join("")}</div>
+    <div class="scale" style="margin-top:4px"><span></span><div><span>${lo}%</span><span>${hi}%</span></div><span></span></div>`;
+  $("rank").querySelectorAll(".row").forEach(el => el.onclick = () => { S.c = S.c === +el.dataset.c ? -1 : +el.dataset.c; sync(); });
+}
+function causes() {
+  const g = groupO({c: -1, a: S.a}, 1), min = S.a >= 0 ? 30 : 500;
+  const tot = sumO({c: -1, a: S.a});
+  const rows = [...g.entries()].filter(([, t]) => t[3] >= min).map(([i, t]) => ({i, t, v: delayMin(t) / t[3]})).sort((a, b) => a.v - b.v);
+  if (!rows.length) { $("causes").innerHTML = '<div class="empty">No carrier has enough flights here.</div>'; return; }
+  const max = Math.max(...rows.map(r => r.v), delayMin(tot) / tot[3]);
+  const bar = (t, label, cls, ci) => {
+    const segs = CAUSES.map(([nm, col, k]) => `<span style="width:${(t[k] / t[3] / max * 100).toFixed(2)}%;background:var(${col})" title="${nm}: ${(t[k] / t[3]).toFixed(1)} min per flight"></span>`).join("");
+    const ctrl = (t[8] + t[9]) / delayMin(t);
+    return `<div class="stk ${cls}"${ci != null ? ` data-c="${ci}"` : ""}><div class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(label)}</div><div class="bar">${segs}</div><div class="val"><b>${(delayMin(t) / t[3]).toFixed(1)}</b> min · ${pc(ctrl, 0)}</div></div>`;
+  };
+  $("causes").innerHTML = `<div class="rows">${bar(tot, S.a >= 0 ? "All carriers at " + AP[S.a][0] : "All carriers", "base", null)}${rows.map(r => bar(r.t, cname(r.i), r.i === S.c ? "sel" : "", r.i)).join("")}</div>`;
+  $("causes").querySelectorAll(".stk[data-c]").forEach(el => el.onclick = () => { S.c = S.c === +el.dataset.c ? -1 : +el.dataset.c; sync(); });
+  $("cause-leg").innerHTML = CAUSES.map(([nm, col]) => `<span><i style="background:var(${col})"></i>${nm}</span>`).join("") + `<span>· % = share the airline controls</span>`;
+}
+function cancels() {
+  const ms = months(), by = new Map(), sch = new Map();
+  for (const r of D.X) {
+    if (!inM(r[0]) || (S.c >= 0 && r[1] !== S.c) || (S.a >= 0 && r[2] !== S.a)) continue;
+    const k = r[0] + r[3]; by.set(k, (by.get(k) || 0) + r[4]);
+  }
+  for (const [m, t] of groupO(S, 0)) sch.set(m, t[3]);
+  const codes = Object.keys(D.reasons).sort();
+  const totals = ms.map(m => codes.reduce((s, c) => s + (by.get(m + c) || 0), 0));
+  const max = Math.max(1, ...totals);
+  const sum = totals.reduce((a, b) => a + b, 0), sched = ms.reduce((a, m) => a + (sch.get(m) || 0), 0);
+  $("canc-sub").textContent = `${f0(sum)} cancellations, ${pc(sum / sched, 2)} of scheduled flights. Label: share of that month's flights cancelled.`;
+  $("canc").innerHTML = `<div class="cols">${ms.map((m, i) => `<div class="col" title="${MONL[m]}: ${f0(totals[i])} cancelled of ${f0(sch.get(m) || 0)}">
+    <div class="top">${sch.get(m) ? pc(totals[i] / sch.get(m), 1) : ""}</div>
+    ${codes.slice().reverse().map(c => { const v = by.get(m + c) || 0; return v ? `<div class="seg" style="height:${(v / max * 100 * 0.82).toFixed(2)}%;background:var(${REASON_COL[c] || "--ink3"})" title="${esc(D.reasons[c])}: ${f0(v)}"></div>` : ""; }).join("")}
+    <div class="lab">${MON[m]}</div></div>`).join("")}</div>`;
+  $("canc-leg").innerHTML = codes.map(c => `<span><i style="background:var(${REASON_COL[c] || "--ink3"})"></i>${esc(D.reasons[c])}</span>`).join("");
+}
+
+// ---------- airports ----------
+function airports() {
+  const g = groupO({c: S.c, a: -1}, 2), q = S.q.trim().toLowerCase();
+  let rows = [...g.entries()].map(([i, t]) => ({i, code: AP[i][0], city: AP[i][1], name: AP[i][2], n: t[3], ot: rate(t), cx: t[5] / t[3],
+    sev: operated(t) ? t[7] / operated(t) * 1e4 : NaN, dm: delayMin(t) / t[3], ctrl: delayMin(t) ? (t[8] + t[9]) / delayMin(t) : NaN}))
+    .filter(r => r.n >= S.amin && (!q || r.code.toLowerCase().includes(q) || r.city.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
+  const [k, dir] = S.asort;
+  rows.sort((a, b) => (typeof a[k] === "string" ? a[k].localeCompare(b[k]) : (a[k] - b[k])) * dir);
+  const total = rows.length; rows = rows.slice(0, 300);
+  const maxN = Math.max(1, ...rows.map(r => r.n));
+  const cols = [["code", "Airport"], ["n", "Flights"], ["ot", "On time"], ["cx", "Cancelled"], ["sev", "3h+ per 10k"], ["dm", "Delay min / flight"], ["ctrl", "Airline-caused"]];
+  $("atable").innerHTML = `<thead><tr>${cols.map(([c, l]) => `<th class="sort" data-k="${c}">${l}${k === c ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr class="click" data-a="${r.i}">
+    <td class="l"><span class="code">${r.code}</span> <span class="city">${esc(r.city)}</span></td>
+    <td>${f0(r.n)}<span class="mini" style="width:${(r.n / maxN * 48).toFixed(1)}px"></span></td><td>${pc(r.ot)}</td><td>${pc(r.cx, 2)}</td>
+    <td>${Number.isFinite(r.sev) ? r.sev.toFixed(0) : "–"}</td><td>${r.dm.toFixed(1)}</td><td>${pc(r.ctrl, 0)}</td></tr>`).join("")}</tbody>`;
+  $("acount").textContent = `${f0(total)} airports${total > 300 ? ", showing the first 300" : ""} · ${per(S.m0, S.m1)} · ${S.c >= 0 ? cname(S.c) : "all carriers"}`;
+  $("atable").querySelectorAll("th.sort").forEach(th => th.onclick = () => { const c = th.dataset.k; S.asort = [c, S.asort[0] === c ? -S.asort[1] : (c === "code" ? 1 : -1)]; airports(); });
+  $("atable").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => { S.a = +tr.dataset.a; go("overview"); sync(); });
+}
+
+// ---------- time of day ----------
+function hours() {
+  const sel = new Map(), all = new Map();
+  for (const r of D.H) {
+    if (!inM(r[0])) continue;
+    const add = mp => { let t = mp.get(r[2]); if (!t) mp.set(r[2], t = [0, 0, 0, 0, 0, 0, 0]); for (let i = 0; i < 7; i++) t[i] += r[3 + i]; };
+    add(all); if (S.c < 0 || r[1] === S.c) add(sel);
+  }
+  const tot = [...all.values()].reduce((a, t) => a + t[0], 0);
+  const hs = [...all.keys()].filter(h => all.get(h)[0] >= tot * 0.002).sort((a, b) => a - b);
+  const hl = h => String(h).padStart(2, "0") + ":00";
+  const series = [{label: S.c >= 0 ? cname(S.c) : "All carriers", vals: hs.map(h => sel.get(h) && sel.get(h)[0] >= 30 ? 100 * sel.get(h)[1] / sel.get(h)[0] : null), color: S.c >= 0 ? css("--hi") : css("--accent"), w: 3, dots: true, z: 2,
+    extra: i => sel.get(hs[i]) ? `(${f0(sel.get(hs[i])[0])} flights)` : ""}];
+  if (S.c >= 0) series.push({label: "All carriers", vals: hs.map(h => 100 * all.get(h)[1] / all.get(h)[0]), color: css("--ink2"), w: 1.8, dash: "5 4", z: 1});
+  lineChart($("hourline"), {xs: hs, series, unit: "%", clamp: [0, 100], xl: h => String(h).padStart(2, "0"), xlong: h => `Departing ${hl(h)}–${String(h).padStart(2, "0")}:59`, aria: "On-time rate by departure hour", h: 250});
+  $("hour-sub").textContent = `Share of operated flights arriving less than 15 minutes late, by scheduled departure hour (local time), ${per(S.m0, S.m1)}.${S.a >= 0 ? " Hourly figures cover all airports; the airport filter does not apply here." : ""}`;
+  $("hour-leg").innerHTML = series.map(s => `<span><i class="ln" style="background:${s.color}"></i>${esc(s.label)}</span>`).join("");
+  const comp = [["Late aircraft", "--c2", 3], ["Carrier", "--c1", 4], ["National Air System", "--c3", 5], ["Weather", "--c4", 6]];
+  const vals = hs.map(h => { const t = sel.get(h); return t ? comp.map(([, , k]) => t[k] / t[0]) : [0, 0, 0, 0]; });
+  const max = Math.max(1, ...vals.map(v => v.reduce((a, b) => a + b, 0)));
+  $("hourbars").innerHTML = `<div class="cols" style="height:200px;gap:3px">${hs.map((h, i) => { const s = vals[i].reduce((a, b) => a + b, 0); return `<div class="col" title="${hl(h)}: ${s.toFixed(1)} delay minutes per flight">
+    <div class="top">${i % 2 === 0 || hs.length < 14 ? s.toFixed(0) : ""}</div>
+    ${comp.slice().reverse().map(([nm, col], j) => { const v = vals[i][comp.length - 1 - j]; return `<div class="seg" style="height:${(v / max * 82).toFixed(2)}%;background:var(${col})" title="${nm}: ${v.toFixed(1)} min"></div>`; }).join("")}
+    <div class="lab">${i % 2 === 0 || hs.length < 14 ? String(h).padStart(2, "0") : ""}</div></div>`; }).join("")}</div>`;
+  $("hourbar-leg").innerHTML = comp.map(([nm, col]) => `<span><i style="background:var(${col})"></i>${nm}</span>`).join("") + `<span>· ${esc(S.c >= 0 ? cname(S.c) : "all carriers")}</span>`;
+}
+
+// ---------- fair comparison ----------
+const Z = 1.959963984540054;
+function cells(set) {                     // month|airport -> carrier -> [n, x]; arrivals into the set
+  const want = new Set(set.map(a => apIdx.get(a)).filter(i => i != null)), g = new Map();
+  for (const r of D.D) {
+    if (!inM(r[0]) || !want.has(r[2])) continue;
+    const k = r[0] * 10000 + r[2]; let c = g.get(k); if (!c) g.set(k, c = new Map());
+    const t = c.get(r[1]) || [0, 0]; t[0] += r[3]; t[1] += r[4]; c.set(r[1], t);
+  }
+  return g;
+}
+function mh(st) {
+  let sw = 0, swd = 0, sv = 0;
+  for (const s of st) { const w = s.na * s.nb / (s.na + s.nb); sw += w; swd += w * s.d; sv += w * w * s.se * s.se; }
+  return sw ? [swd / sw, Math.sqrt(sv) / sw] : [NaN, NaN];
+}
+function compare(g, A, B, minN) {
+  let NA = 0, XA = 0, NB = 0, XB = 0; const strata = [], byAp = new Map();
+  for (const [k, c] of g) {
+    const a = c.get(A) || [0, 0], b = c.get(B) || [0, 0];
+    NA += a[0]; XA += a[1]; NB += b[0]; XB += b[1];
+    const ap = k % 10000, m = Math.floor(k / 10000);
+    let t = byAp.get(ap); if (!t) byAp.set(ap, t = {na: 0, xa: 0, nb: 0, xb: 0, all: 0, allx: 0, st: []});
+    t.na += a[0]; t.xa += a[1]; t.nb += b[0]; t.xb += b[1];
+    for (const v of c.values()) { t.all += v[0]; t.allx += v[1]; }
+    if (a[0] >= minN && b[0] >= minN) {
+      const pa = a[1] / a[0], pb = b[1] / b[0], s = {m, ap, na: a[0], xa: a[1], nb: b[0], xb: b[1], pa, pb, d: pa - pb, se: Math.sqrt(pa * (1 - pa) / a[0] + pb * (1 - pb) / b[0])};
+      strata.push(s); t.st.push(s);
+    }
+  }
+  if (!NA || !NB) return {NA, NB, strata};
+  const pa = XA / NA, pb = XB / NB, crude = pa - pb, cse = Math.sqrt(pa * (1 - pa) / NA + pb * (1 - pb) / NB);
+  const [est, se] = mh(strata);
+  const covA = strata.reduce((s, x) => s + x.na, 0) / NA, covB = strata.reduce((s, x) => s + x.nb, 0) / NB;
+  const clear = Number.isFinite(est) && (est - Z * se > 0 || est + Z * se < 0);
+  return {NA, NB, pa, pb, crude, cse, est, se, strata, byAp, covA, covB, clear, paradox: clear && Math.sign(crude) !== Math.sign(est) && crude !== 0};
+}
+function parseSet() { return [...new Set($("cset").value.toUpperCase().split(/[^A-Z]+/).filter(x => x.length === 3))]; }
+function initCompare() {
+  const opts = CAR.map((c, i) => `<option value="${i}">${esc(c[1])}</option>`).join("");
+  $("ca").innerHTML = opts; $("cb").innerHTML = opts;
+  $("ca").onchange = e => { S.A = +e.target.value; renderCompare(); };
+  $("cb").onchange = e => { S.B = +e.target.value; renderCompare(); };
+  $("cset").onchange = () => { S.set = parseSet(); renderCompare(); };
+  $("cset").addEventListener("keydown", e => { if (e.key === "Enter") { S.set = parseSet(); renderCompare(); } });
+  $("cmin").onchange = e => { S.minN = Math.max(1, Math.round(+e.target.value || 30)); renderCompare(); };
+  $("swap").onclick = () => { [S.A, S.B] = [S.B, S.A]; renderCompare(); };
+  $("presets").innerHTML = PRESETS.map(([n, s], i) => `<button type="button" class="chip" data-p="${i}">${n} <span class="code" style="opacity:.75">${s.join(" ")}</span></button>`).join("");
+  $("presets").querySelectorAll(".chip").forEach(b => b.onclick = () => { S.set = PRESETS[+b.dataset.p][1].slice(); renderCompare(); });
+}
+function renderCompare() {
+  $("ca").value = S.A; $("cb").value = S.B; $("cset").value = S.set.join(" "); $("cmin").value = S.minN;
+  $("presets").querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", PRESETS[+b.dataset.p][1].join() === S.set.slice().sort().join()));
+  const unknown = S.set.filter(a => !apIdx.has(a));
+  const g = cells(S.set), an = cname(S.A), bn = cname(S.B), cA = css("--hi"), cB = css("--accent");
+  const out = $("cmp");
+  if (S.A === S.B) { out.innerHTML = '<div class="empty">Pick two different carriers.</div>'; pairs(g); return; }
+  const r = compare(g, S.A, S.B, S.minN);
+  if (!r.NA || !r.NB) { out.innerHTML = `<div class="empty">${esc(!r.NA ? an : bn)} has no arrivals into ${esc(S.set.join(", ") || "these airports")} in ${per(S.m0, S.m1)}.${unknown.length ? " Unknown codes: " + esc(unknown.join(", ")) + "." : ""}</div>`; pairs(g); return; }
+  const lead = (d, a, b) => d > 0 ? a : b;
+  const ci = (e, s) => `95% CI ${sg(100 * (e - Z * s))} to ${sg(100 * (e + Z * s))} pts`;
+  // explain the mix: the hardest airport and each carrier's share of flights there
+  const aps = [...r.byAp.entries()].map(([ap, t]) => ({ap, ...t, rate: t.all ? t.allx / t.all : NaN})).sort((a, b) => a.rate - b.rate);
+  const hard = aps[0];
+  let verdict;
+  if (!r.strata.length) verdict = `<div class="verdict none">The two carriers never both have ${S.minN}+ arrivals into the same airport in the same month, so there is nothing like for like to compare. Try lowering the minimum or adding airports.</div>`;
+  else if (r.paradox) verdict = `<div class="verdict"><b>Reversal.</b> Pooled across ${esc(S.set.join(", "))}, ${esc(lead(r.crude, an, bn))} looks ${Math.abs(100 * r.crude).toFixed(1)} points better. At the same airport in the same month, ${esc(lead(r.est, an, bn))} is ${Math.abs(100 * r.est).toFixed(1)} points better. The pooled figure reflects where each carrier flies: ${hard ? `${esc(AP[hard.ap][0])} has the lowest on-time rate of these airports (${pc(hard.rate)}), and it takes ${pc(hard.na / r.NA, 0)} of ${esc(poss(an))} arrivals but ${pc(hard.nb / r.NB, 0)} of ${esc(poss(bn))}.` : ""}</div>`;
+  else if (r.clear) verdict = `<div class="verdict none"><b>No reversal.</b> ${esc(lead(r.est, an, bn))} is ahead like for like by ${Math.abs(100 * r.est).toFixed(1)} points${Math.sign(r.crude) === Math.sign(r.est) ? `, and also ahead when the airports are pooled (${Math.abs(100 * r.crude).toFixed(1)} points)` : ""}.</div>`;
+  else verdict = `<div class="verdict none"><b>No clear difference.</b> Like for like, the gap (${sg(100 * r.est)} points) is within the margin of error, so neither carrier is clearly better at these airports.</div>`;
+  const lowCov = r.strata.length && (r.covA < 0.5 || r.covB < 0.5) ? `<p class="note">Only ${pc(r.covA, 0)} of ${esc(poss(an))} and ${pc(r.covB, 0)} of ${esc(poss(bn))} arrivals fall in groups where both fly ${S.minN}+ flights, so the like-for-like result covers part of their operations.</p>` : "";
+  const strat = r.strata.slice().sort((a, b) => a.ap - b.ap || a.m - b.m);
+  const aDots = strat.length;
+  let lo = Math.min(-5, ...strat.map(s => 100 * (s.d - Z * s.se))), hi = Math.max(5, ...strat.map(s => 100 * (s.d + Z * s.se)));
+  const P = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + "%";
+  out.innerHTML = `${verdict}
+  <div class="vs">
+    <div class="big"><div class="l">Pooled across the airports</div><div class="v">${sg(100 * r.crude)} pts</div>
+      <div class="d"><span class="ab" style="background:${cA}"></span>${esc(an)} ${pc(r.pa)} of ${f0(r.NA)} · <span class="ab" style="background:${cB}"></span>${esc(bn)} ${pc(r.pb)} of ${f0(r.NB)}<br>${ci(r.crude, r.cse)}</div></div>
+    <div class="big"><div class="l">Like for like (same airport, same month)</div><div class="v" style="color:${r.clear ? (r.est > 0 ? cA : cB) : "inherit"}">${Number.isFinite(r.est) ? sg(100 * r.est) + " pts" : "–"}</div>
+      <div class="d">${esc(an)} minus ${esc(bn)}, ${r.strata.length} airport-by-month groups${Number.isFinite(r.est) ? "<br>" + ci(r.est, r.se) : ""}<br>${r.strata.filter(s => s.d > 0).length} of ${r.strata.length} groups favour ${esc(an)}</div></div>
+  </div>${lowCov}
+  ${unknown.length ? `<p class="note">Not found in the data: ${esc(unknown.join(", "))}.</p>` : ""}
+  <div class="tblw"><table><thead><tr><th>Airport</th><th>Share of ${esc(an)}</th><th>Share of ${esc(bn)}</th><th>${esc(an)}</th><th>${esc(bn)}</th><th>All carriers</th></tr></thead><tbody>
+  ${aps.map(t => `<tr><td class="l"><span class="code">${AP[t.ap][0]}</span> <span class="city">${esc(AP[t.ap][1])}</span></td><td>${pc(t.na / r.NA, 0)}</td><td>${pc(t.nb / r.NB, 0)}</td>
+    <td>${t.na ? pc(t.xa / t.na) : "–"}</td><td>${t.nb ? pc(t.xb / t.nb) : "–"}</td><td>${pc(t.rate)}</td></tr>`).join("")}</tbody></table></div>
+  ${aDots ? `<h2 style="font-size:14px;margin:16px 0 6px">Each airport-by-month group: ${esc(an)} minus ${esc(bn)}, on-time points</h2>
+  <div class="rows">${strat.map(s => `<div class="row" style="cursor:default" title="${AP[s.ap][0]} ${MONL[s.m]}: ${esc(an)} ${pc(s.pa)} of ${f0(s.na)}, ${esc(bn)} ${pc(s.pb)} of ${f0(s.nb)}">
+    <div class="nm"><span class="code">${AP[s.ap][0]}</span> ${MON[s.m]}</div>
+    <div class="track"><div class="ref" style="left:${P(0)};border-left-style:solid"></div><div class="wh" style="left:${P(100 * (s.d - Z * s.se))};width:calc(${P(100 * (s.d + Z * s.se))} - ${P(100 * (s.d - Z * s.se))})"></div><div class="dt" style="left:${P(100 * s.d)};background:${s.d > 0 ? cA : cB}"></div></div>
+    <div class="val">${sg(100 * s.d)}</div></div>`).join("")}</div>
+  <div class="scale"><span></span><div><span>${sg(lo, 0)}</span><span>0</span><span>${sg(hi, 0)}</span></div><span></span></div>` : ""}
+  <p class="note" style="margin-top:12px">Arrivals into each airport, scheduled flights as the base (cancelled and diverted count as not on time). Groups need ${S.minN}+ flights from each carrier. Intervals treat flights as independent; the monthly run report adds a bootstrap over flight dates for the default Bay Area comparison, which gives slightly wider intervals.</p>`;
+  pairs(g);
+}
+function pairs(g) {
+  const res = [];
+  for (let i = 0; i < CAR.length; i++) for (let j = i + 1; j < CAR.length; j++) {
+    const r = compare(g, i, j, S.minN);
+    if (!r.NA || !r.NB || !r.strata.length || r.covA < 0.5 || r.covB < 0.5) continue;
+    res.push({i, j, r});
+  }
+  res.sort((a, b) => (b.r.paradox - a.r.paradox) || Math.abs(b.r.est - b.r.crude) - Math.abs(a.r.est - a.r.crude));
+  if (!res.length) { $("pairs").innerHTML = '<tbody><tr><td class="l">No pair of carriers both fly enough into these airports in these months.</td></tr></tbody>'; return; }
+  $("pairs").innerHTML = `<thead><tr><th>Carrier A</th><th>Carrier B</th><th>Pooled gap</th><th>Like-for-like gap</th><th>Groups</th><th>Result</th></tr></thead><tbody>${res.map(({i, j, r}) => `<tr class="click" data-i="${i}" data-j="${j}">
+    <td class="l">${esc(cname(i))}</td><td class="l">${esc(cname(j))}</td><td>${sg(100 * r.crude)}</td><td>${sg(100 * r.est)}</td><td>${r.strata.length}</td>
+    <td>${r.paradox ? '<span class="pill warn">Reversal</span>' : r.clear ? '<span class="pill ok">Same leader</span>' : '<span class="pill" style="color:var(--ink2)">Too close</span>'}</td></tr>`).join("")}</tbody>`;
+  $("pairs").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => { S.A = +tr.dataset.i; S.B = +tr.dataset.j; renderCompare(); $("t-compare").scrollIntoView({behavior: "smooth", block: "start"}); });
+}
+
+// ---------- data checks ----------
+function checks() {
+  const R = D.recon, mm = M, meta = D.meta;
+  const rc = meta.recon || {};
+  $("rec-sub").innerHTML = `For each month, DOT's Air Travel Consumer Report publishes every carrier's on-time rate. The pipeline recomputes them from the raw flight records: <b>${rc.matched ?? 0} of ${rc.published ?? 0}</b> published figures reproduced within DOT's rounding (largest gap ${(rc.max_abs_difference_pts ?? 0).toFixed(3)} points). Each cell shows the difference in points; hover for both values.`;
+  const by = new Map(R.map(r => [r[1] + "|" + r[0], r]));
+  const rows = [["ALL", "All carriers"], ...CAR];
+  $("recmx").innerHTML = `<thead><tr><th>Carrier</th>${mm.map(m => `<th>${MON[m]}</th>`).join("")}</tr></thead><tbody>${rows.map(([code, nm]) => `<tr><td class="l">${esc(nm)}</td>${mm.map(m => {
+    const r = by.get(code + "|" + m); if (!r) return `<td class="na" title="DOT report for ${MONL[m]} not yet added">·</td>`;
+    return `<td class="${r[7] ? "m" : "x"}" title="${esc(nm)}, ${MONL[m]}: DOT ${r[4].toFixed(1)}%, recomputed ${r[5].toFixed(2)}% (${esc(r[8])})">${r[7] ? "✓" : "✗"} ${sg(r[6], 2)}</td>`; }).join("")}</tr>`).join("")}</tbody>`;
+  const un = meta.unreconciled || [];
+  $("rec-note").textContent = un.length ? `Not yet reconciled: ${un.map(m => MONL[m]).join(", ")}. DOT publishes each month's report about two months later; the flights are loaded and checked, and the comparison is added when the report is.` : "Every loaded month is reconciled.";
+  $("dq").innerHTML = `<thead><tr><th>Check</th><th>What it tests</th><th>Rows</th><th>Result</th></tr></thead><tbody>${D.dq.map(q => `<tr><td class="l"><span class="code">${esc(q.check_id)}</span></td><td>${esc(q.description)}${q.severity === "flag" ? ' <span class="city">(flag only)</span>' : ""}</td><td>${f0(q.violations)}</td><td>${q.status === "pass" ? '<span class="pill ok">Pass</span>' : q.status === "flagged" ? '<span class="pill warn">Flagged</span>' : '<span class="pill bad">Fail</span>'}</td></tr>`).join("")}</tbody>`;
+  const fl = D.files || [];
+  $("run-sub").textContent = `Run ${meta.run_id}, started ${meta.started ? new Date(meta.started).toUTCString().slice(5, 22) + " UTC" : ""}. Duplicate rows are dropped by a row hash.`;
+  $("files").innerHTML = `<thead><tr><th>File</th><th>Rows</th><th>Duplicates</th></tr></thead><tbody>${fl.map(f => `<tr><td class="l"><span class="code">${esc(f.file)}</span></td><td>${f0(f.rows || 0)}</td><td>${f0(f.duplicates || 0)}</td></tr>`).join("")}
+    <tr><td class="l"><b>Total</b></td><td><b>${f0(fl.reduce((s, f) => s + (f.rows || 0), 0))}</b></td><td>${f0(fl.reduce((s, f) => s + (f.duplicates || 0), 0))}</td></tr></tbody>`;
+}
+
+// ---------- tabs and page ----------
+const TABS = ["overview", "airports", "hours", "compare", "checks"];
+function go(t) {
+  S.tab = TABS.includes(t) ? t : "overview";
+  TABS.forEach(x => { $("t-" + x).hidden = x !== S.tab; });
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === S.tab));
+  if (location.hash.slice(1) !== S.tab) history.replaceState(null, "", "#" + S.tab);
+  try { localStorage.setItem("fd-tab", S.tab); } catch (e) {}
+}
+function render() {
+  hideTip();
+  $("title").textContent = `U.S. flight delays, ${per(S.m0, S.m1)}`;
+  if (S.tab === "overview") { if (kpis()) { trend(); rank(); causes(); cancels(); } else { ["trend", "rank", "causes", "canc"].forEach(id => $(id).innerHTML = ""); } }
+  else if (S.tab === "airports") airports();
+  else if (S.tab === "hours") hours();
+  else if (S.tab === "compare") renderCompare();
+  else checks();
+}
+function header() {
+  const m = D.meta, ok = m.status === "success", rc = m.recon || {};
+  $("meta").innerHTML = `<span><b>${f0(m.flights)}</b> flights</span><span>Data through <b>${esc(m.data_through)}</b></span>
+    <span>DOT figures reproduced <b>${rc.matched ?? 0} of ${rc.published ?? 0}</b></span><span>Refreshed <b>${esc(m.refreshed)}</b> by GitHub Actions</span>
+    <span class="pill ${ok ? "ok" : "bad"}">Last run: ${esc(m.status)}</span>`;
+  $("links").innerHTML = `<a href="report.html">Full run report and charts</a> · <a href="tables/bi_extract_month_carrier_airport.csv">BI extract (CSV)</a> · <a href="${esc(m.repo)}">Code and method</a> · <a href="${esc(m.repo)}/actions">Run history</a> · <a href="https://zosmano.github.io/">Portfolio</a>`;
+}
+header(); initFilters(); initCompare();
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => { go(b.dataset.tab); render(); });
+let start = location.hash.slice(1);
+if (!TABS.includes(start)) { try { start = localStorage.getItem("fd-tab") || "overview"; } catch (e) { start = "overview"; } }
+go(start); sync();
+addEventListener("hashchange", () => { const t = location.hash.slice(1); if (t !== S.tab && TABS.includes(t)) { go(t); render(); } });
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", render);
+})();
+</script>
+</body></html>

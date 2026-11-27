@@ -14,6 +14,10 @@ python -m flightpipe run --fetch
 ```
 
 **Live results: [zosmano.github.io/flight-delay-pipeline](https://zosmano.github.io/flight-delay-pipeline/).**
+The page is an interactive analysis: filter by month, carrier and departure airport and every figure
+recomputes in the browser; the *Fair comparison* tab runs the Simpson's paradox test (Mantel–Haenszel,
+same airport and month) for any two carriers and any set of arrival airports; *Data checks* shows each
+reconciliation against DOT and the quality checks. The full run report is at `report.html`.
 On the 20th of every month a GitHub Actions job downloads any new or revised months from BTS,
 runs every stage, commits the refreshed `outputs/` and republishes that page. If a check fails
 or a published DOT figure isn't reproduced, nothing is published and the job fails visibly in the
@@ -212,7 +216,7 @@ This is why SkyWest's Bay Area count is 22,481 flights and Southwest's is 36,727
 | `python -m flightpipe run --fetch` | Download new months, then every stage |
 | `python -m flightpipe run` | Every stage. About 7 minutes the first time, about 75 seconds when nothing has changed |
 | `python -m flightpipe fetch` | Download new or revised BTS months only |
-| `python -m flightpipe site` | Build the results page in `site/` from the last run |
+| `python -m flightpipe site` | Build the interactive page (`site/index.html`) and run report (`site/report.html`) from the last run |
 | `python -m flightpipe check` | Load new files and run the checks only |
 | `python -m flightpipe run --full-refresh` | Rebuild the database from scratch |
 | `python -m flightpipe run --strict` | Also stop the run if a check flags rows |
