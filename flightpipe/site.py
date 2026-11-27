@@ -30,25 +30,36 @@ REPO = "https://github.com/Zosmano/flight-delay-pipeline"
 TEMPLATE = Path(__file__).with_name("app_template.html")
 
 CSS = """
-:root{--bg:#f7f7f5;--panel:#fff;--ink:#16181d;--ink2:#4c5059;--line:#e3e3df;--accent:#2a78d6;--ok:#1b7f4b;--bad:#b3261e;
+:root{--bg:#f2f5fa;--panel:#fff;--panel2:#f1f4f9;--ink:#0f1b2d;--ink2:#56637a;--line:#e2e8f1;--accent:#2563eb;--c3:#14a58a;--ok:#12965a;--bad:#d93a2f;
+--shadow:0 1px 2px rgba(15,27,45,.05),0 8px 24px -14px rgba(15,27,45,.22);--hero-a:#07152b;--hero-b:#0d2a52;--hero-c:#134a86;--gold:#ffb547;
 --f:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--fm:"JetBrains Mono",ui-monospace,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#111318;--panel:#191c22;--ink:#e8e9ec;--ink2:#a5a9b3;--line:#2b2f37;--accent:#6aa6ec;--ok:#4cc38a;--bad:#ff7a6e;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root{--bg:#08101c;--panel:#101a2a;--panel2:#16223a;--ink:#e8eef7;--ink2:#a0b1c8;--line:#1f2d45;--accent:#5b93f5;--c3:#2cc8a6;--ok:#3fcf8e;--bad:#ff6b5e;
+--shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -14px rgba(0,0,0,.6);--hero-a:#040a14;--hero-b:#0a1d3a;--hero-c:#0f3566;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f)}
-.wrap{max-width:1040px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-left,0px)) 64px max(16px,env(safe-area-inset-right,0px))}
-header{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:24px}
-.kicker{font:600 12px/1.4 var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0 10px;text-wrap:balance}
-.meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--ink2);font-size:14px}.meta b{color:var(--ink)}
-.status{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:600;font-size:13px;border:1px solid currentColor}
-.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
-h2{font-size:22px;margin:40px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
-p,li{max-width:76ch}a{color:var(--accent)}code{font:13px var(--fm);background:var(--panel);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
-.tbl{overflow-x:auto;margin:12px 0}table{border-collapse:collapse;font-size:14px;min-width:100%}
-th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--ink2);font-weight:600;white-space:nowrap}
-img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fcfcfb}
+.wrap{max-width:1080px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left,0px)) 64px max(16px,env(safe-area-inset-right,0px))}
+header{position:relative;overflow:hidden;color:#fff;border-radius:20px;padding:28px 26px 24px;margin-bottom:28px;box-shadow:0 18px 40px -22px rgba(7,21,43,.6);
+ background:radial-gradient(700px 300px at 90% -20%,rgba(255,181,71,.28),transparent 60%),radial-gradient(600px 360px at 0% 130%,rgba(56,132,255,.35),transparent 60%),
+ linear-gradient(135deg,var(--hero-a),var(--hero-b) 55%,var(--hero-c))}
+.kicker{display:inline-flex;align-items:center;gap:8px;font:600 12px/1.4 var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.kicker::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(255,181,71,.2)}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.1;margin:10px 0 12px;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:8px;font-size:13.5px;color:rgba(255,255,255,.8)}
+header .meta span{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:3px 11px;border-radius:999px}
+header .meta b{color:#fff}header a{color:#9cc3ff}p.meta{margin:12px 0 0}
+.status{display:inline-block;padding:3px 11px;border-radius:999px;font-weight:600;font-size:13px}
+.status.ok{background:rgba(63,207,142,.16)!important;border-color:rgba(63,207,142,.4)!important;color:#7ff0b8}.status.bad{background:rgba(255,107,94,.16)!important;color:#ffb0a8}
+h2{display:flex;align-items:center;gap:10px;font-size:22px;margin:40px 0 12px;letter-spacing:-.01em}
+h2::before{content:"";width:5px;height:22px;border-radius:3px;background:linear-gradient(var(--accent),var(--c3))}
+p,li{max-width:76ch}a{color:var(--accent)}code{font:13px var(--fm);background:var(--panel2);border:1px solid var(--line);padding:1px 5px;border-radius:5px}
+.tbl{overflow-x:auto;margin:12px 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+table{border-collapse:collapse;font-size:14px;min-width:100%}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--ink2);font-weight:700;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;background:var(--panel2)}
+tr:last-child td{border-bottom:0}
+img{max-width:100%;height:auto;border-radius:10px;background:#fcfcfb}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px}
-figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
-figcaption{font-size:14px;color:var(--ink2);margin-top:8px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+figcaption{font-size:14px;font-weight:600;color:var(--ink2);margin-top:10px}
 footer{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;color:var(--ink2);font-size:13px}
 """
 
@@ -147,6 +158,7 @@ def report_page(dest, out, record, flights, period, cfg):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Run Report, U.S. Flight Delays {period}</title>
 <meta name="description" content="Monthly automated report on {flights:,} U.S. flights: on-time performance, delay causes and a Simpson's paradox test, reconciled with DOT's published figures.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <style>{CSS}</style></head><body><div class="wrap">
 <header>
   <div class="kicker">Run report · automated monthly pipeline</div>
@@ -157,7 +169,7 @@ def report_page(dest, out, record, flights, period, cfg):
     <span>DOT figures reproduced: <b>{rec.get('matched', 0)} of {rec.get('published', 0)}</b></span>
     <span class="status {'ok' if ok else 'bad'}">{html.escape(record.get('status', 'unknown'))}</span>
   </div>
-  <p class="meta"><a href="./">&larr; Interactive analysis</a> · Refreshed {now:%B %d, %Y} by GitHub Actions ·
+  <p class="meta" style="display:block"><a href="./">&larr; Interactive analysis</a> · Refreshed {now:%B %d, %Y} by GitHub Actions ·
   <a href="{REPO}">Code and method</a> · <a href="{REPO}/actions">Run history</a> ·
   <a href="tables/bi_extract_month_carrier_airport.csv">BI extract (CSV)</a></p>
 </header>
