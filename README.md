@@ -1,7 +1,11 @@
-# Automated reporting pipeline: 4.1M U.S. flight records
+# Automated reporting pipeline: 5.3M U.S. flight records
 
-A reproducible ETL pipeline in Python, SQL and SQLite. It loads seven monthly Bureau of
-Transportation Statistics (BTS) on-time files, January to July 2026, into SQLite. It then runs
+[![Live interactive app](https://img.shields.io/badge/%E2%9C%88%EF%B8%8F_Live_interactive_app-0D2A52?style=for-the-badge)](https://zosmano.github.io/flight-delay-pipeline/)
+[![Run report](https://img.shields.io/badge/Run_report-2563EB?style=for-the-badge)](https://zosmano.github.io/flight-delay-pipeline/report.html)
+[![Monthly refresh](https://img.shields.io/github/actions/workflow/status/Zosmano/flight-delay-pipeline/monthly.yml?style=for-the-badge&label=Monthly%20refresh)](https://github.com/Zosmano/flight-delay-pipeline/actions)
+
+A reproducible ETL pipeline in Python, SQL and SQLite. It loads each monthly Bureau of
+Transportation Statistics (BTS) on-time file (January to September 2026 so far) into SQLite. It then runs
 12 data-quality checks, reproduces every on-time figure DOT published for those months, and
 tests the Southwest and SkyWest comparison into the Bay Area for a Simpson's paradox.
 
@@ -13,7 +17,8 @@ with a non-zero exit code, so a scheduler or CI job can alert on it.
 python -m flightpipe run --fetch
 ```
 
-**Live results: [zosmano.github.io/flight-delay-pipeline](https://zosmano.github.io/flight-delay-pipeline/).**
+[![Open the live interactive app](https://img.shields.io/badge/Open_the_live_interactive_app-zosmano.github.io%2Fflight--delay--pipeline-0D2A52?style=flat-square&labelColor=F26B1D)](https://zosmano.github.io/flight-delay-pipeline/)
+
 The page is an interactive analysis: filter by month, carrier and departure airport and every figure
 recomputes in the browser; the *Fair comparison* tab runs the Simpson's paradox test (Mantel–Haenszel,
 same airport and month) for any two carriers and any set of arrival airports; *Data checks* shows each
