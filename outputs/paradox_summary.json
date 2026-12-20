@@ -1,5 +1,5 @@
 {
-  "run_id": "20261127T181839Z",
+  "run_id": "20261220T164948Z",
   "carrier_a": "SkyWest",
   "carrier_b": "Southwest",
   "airports": [
@@ -8,44 +8,45 @@
     "SJC"
   ],
   "flights": {
-    "SkyWest": 28789,
-    "Southwest": 47609
+    "SkyWest": 31750,
+    "Southwest": 53194
   },
   "pooled_rate_pct": {
-    "SkyWest": 64.4273854597242,
-    "Southwest": 71.49488542082379
+    "SkyWest": 65.3984251968504,
+    "Southwest": 71.14900176711659
   },
   "crude_diff_pts": {
-    "estimate": -7.0674999610996,
+    "estimate": -5.7505765702661975,
     "ci_wald": [
-      -7.753249179178609,
-      -6.381750743020589
+      -6.4002133908846295,
+      -5.1009397496477655
     ],
     "ci_day_bootstrap": [
-      -8.488158502313656,
-      -5.736331181343738
+      -7.141246978872882,
+      -4.372964262865456
     ]
   },
   "stratified_diff_pts": {
-    "estimate": 11.063913041923184,
+    "estimate": 11.742420098739172,
     "ci_wald": [
-      10.267626137725015,
-      11.860199946121353
+      10.985967713142198,
+      12.498872484336147
     ],
     "ci_day_bootstrap": [
-      9.862730677599458,
-      12.222286229788882
+      10.595302445651543,
+      12.87573199450452
     ]
   },
-  "strata_used": 27,
+  "strata_used": 30,
   "strata_dropped": 0,
-  "strata_where_a_leads": 24,
-  "strata_where_a_leads_significantly": 21,
+  "strata_where_a_leads": 27,
+  "strata_where_a_leads_significantly": 24,
   "strata_where_b_leads_significantly": 0,
   "months_a_led_pooled": [
-    3
+    3,
+    10
   ],
-  "months": 9,
+  "months": 10,
   "bootstrap": {
     "reps": 2000,
     "seed": 2026,

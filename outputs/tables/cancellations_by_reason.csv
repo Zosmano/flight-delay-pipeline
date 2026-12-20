@@ -33,3 +33,7 @@ month,reason,cancelled_flights
 9,Carrier,1280
 9,National Air System,1948
 9,Weather,1636
+10,Carrier,1144
+10,National Air System,601
+10,Security,2
+10,Weather,1238

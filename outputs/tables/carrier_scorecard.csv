@@ -1,14 +1,14 @@
 carrier_name,scheduled_flights,on_time_pct,cancelled_pct,diverted_pct,severe_delays_per_10k_operated,mean_arr_delay_min
-Delta Air Lines,780401,78.99,1.83,0.32,134.0,4.6
-Alaska Airlines,256911,78.92,1.17,0.25,67.8,3.0
-Envoy Air,245835,78.89,2.16,0.26,133.9,4.3
-United Airlines,630836,76.88,1.17,0.39,188.6,7.8
-SkyWest Airlines,648082,76.42,1.7,0.34,230.4,10.5
-Republic Airways,275716,74.54,5.06,0.29,153.5,5.2
-Southwest Airlines,1038442,73.08,0.96,0.31,83.0,8.5
-Allegiant Air,94477,72.59,0.73,0.33,256.0,16.7
-American Airlines,748169,71.74,2.43,0.42,255.0,14.3
-Frontier Airlines,165526,70.21,2.15,0.24,246.0,15.1
-PSA Airlines,182793,68.44,5.66,0.34,323.1,17.2
-JetBlue Airways,184607,67.74,4.08,0.38,235.2,14.5
+Delta Air Lines,872090,79.8,1.66,0.3,127.3,4.0
+Envoy Air,275481,79.63,2.01,0.25,129.9,3.6
+Alaska Airlines,286727,79.1,1.15,0.25,65.8,2.8
+United Airlines,707991,77.62,1.07,0.37,176.6,7.0
+SkyWest Airlines,722916,77.02,1.56,0.34,222.4,9.8
+Republic Airways,307076,75.67,4.57,0.28,143.9,4.3
+Allegiant Air,105617,72.97,0.78,0.31,247.4,16.1
+Southwest Airlines,1163034,72.77,0.92,0.3,81.6,8.7
+American Airlines,839335,72.04,2.23,0.39,252.8,14.1
+Frontier Airlines,184202,70.89,1.99,0.23,240.1,14.5
+PSA Airlines,204794,69.92,5.16,0.32,298.5,15.4
+JetBlue Airways,205569,69.13,3.73,0.36,220.5,12.9
 Spirit Airlines,47202,59.84,7.47,0.16,213.5,19.5
